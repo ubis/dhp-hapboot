@@ -1,0 +1,55 @@
+diff --git a/openblt/Target/Source/backdoor.c b/openblt/Target/Source/backdoor.c
+index f7b8526..d8f2778 100644
+--- a/openblt/Target/Source/backdoor.c
++++ b/openblt/Target/Source/backdoor.c
+@@ -74,6 +74,9 @@ extern blt_bool BackDoorEntryHook(void);
+ static blt_bool backdoorOpen;
+ /** \brief To determine how long the backdoor has been open in milliseconds. */
+ static blt_int32u backdoorOpenTime;
++
++/** \brief Extra time the backdoor stays open. */
++static blt_int32u backdoorExtraTime;
+ #endif
+ 
+ 
+@@ -113,6 +116,18 @@ void BackDoorInit(void)
+ } /*** end of BackDoorInit ***/
+ 
+ 
++/************************************************************************************//**
++** \brief     Keeps the timed backdoor open for longer.
++** \param     ms Extra time in milliseconds.
++** \return    none
++**
++****************************************************************************************/
++void BackDoorExtend(blt_int32u ms)
++{
++  backdoorExtraTime = ms;
++} /*** end of BackDoorExtend ***/
++
++
+ /************************************************************************************//**
+ ** \brief     The default backdoor entry feature keeps the bootloader active for a
+ **            predetermined time after reset, allowing the host application to
+@@ -148,7 +163,8 @@ void BackDoorCheck(void)
+   if (backdoorOpen == BLT_TRUE)
+   {
+     /* check if the backdoor entry time window elapsed */
+-    if (TimerGet() >= (BOOT_BACKDOOR_ENTRY_TIMEOUT_MS + backdoorOpenTime))
++    if (TimerGet() >= (BOOT_BACKDOOR_ENTRY_TIMEOUT_MS + backdoorExtraTime +
++                       backdoorOpenTime))
+     {
+       /* close the backdoor */
+       backdoorOpen = BLT_FALSE;
+diff --git a/openblt/Target/Source/backdoor.h b/openblt/Target/Source/backdoor.h
+index d2021ba..d4c321f 100644
+--- a/openblt/Target/Source/backdoor.h
++++ b/openblt/Target/Source/backdoor.h
+@@ -33,6 +33,7 @@
+ ****************************************************************************************/
+ void BackDoorInit(void);
+ void BackDoorCheck(void);
++void BackDoorExtend(blt_int32u ms);
+ 
+ #endif /* BACKDOOR_H */
+ /*********************************** end of backdoor.h *********************************/

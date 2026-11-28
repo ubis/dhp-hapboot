@@ -13,7 +13,10 @@
 #include <com.h>
 #include <nvm.h>
 #include <flash.h>
+#include <backdoor.h>
 #include <libopencm3/stm32/rcc.h>
+#include <libopencm3/stm32/pwr.h>
+#include <libopencm3/stm32/f1/bkp.h>
 #include <libopencm3/stm32/gpio.h>
 #include <libopencm3/stm32/usart.h>
 #include <libopencm3/stm32/crc.h>
@@ -27,6 +30,10 @@
 #define U_ID_LEN 12
 
 #define WATCHDOG_PERIOD_MS 5000
+
+// stay request from the application
+#define HAPBOOT_STATE_STAY 0xB007057Au
+#define STAY_WINDOW_MS 60000
 
 #define XCP_CMD_USER 0xF1
 #define XCP_USER_SET_TX_ID 0x01
@@ -234,6 +241,28 @@ blt_bool XcpPacketReceivedHook(blt_int8u *data, blt_int8u len)
 	return BLT_TRUE;
 }
 
+// BKP_DR1/DR2 survive a reset, not a power cut
+static int take_stay_request(void)
+{
+	unsigned int state;
+
+	rcc_periph_clock_enable(RCC_PWR);
+	rcc_periph_clock_enable(RCC_BKP);
+
+	state = (BKP_DR1 & 0xFFFF) | ((BKP_DR2 & 0xFFFF) << 16);
+	if (state == HAPBOOT_STATE_STAY) {
+		pwr_disable_backup_domain_write_protect();
+		BKP_DR1 = 0;
+		BKP_DR2 = 0;
+		pwr_enable_backup_domain_write_protect();
+	}
+
+	rcc_periph_clock_disable(RCC_BKP);
+	rcc_periph_clock_disable(RCC_PWR);
+
+	return state == HAPBOOT_STATE_STAY;
+}
+
 void CopInitHook(void)
 {
 	/* */
@@ -248,6 +277,7 @@ int main(void)
 {
 	unsigned short dev_addr;
 	unsigned char ext_part;
+	unsigned int window_ms = BOOT_BACKDOOR_ENTRY_TIMEOUT_MS;
 
 	// configure clock and peripherals
 	cpu_init();
@@ -258,14 +288,19 @@ int main(void)
 	// initialize the bootloader
 	BootInit();
 
+	if (take_stay_request()) {
+		window_ms = STAY_WINDOW_MS;
+		BackDoorExtend(STAY_WINDOW_MS - BOOT_BACKDOOR_ENTRY_TIMEOUT_MS);
+		ee_printf("Staying in bootloader on request\r\n");
+	}
+
 	ee_printf("\r\n");
 	ee_printf("Address: %02X%04X\r\n", ext_part, dev_addr);
 	ee_printf("Sending boot init command...\r\n");
 	send_boot_init();
 
 	ee_printf("\r\n");
-	ee_printf("Autoboot in %d seconds...\r\n",
-		  BOOT_BACKDOOR_ENTRY_TIMEOUT_MS / 1000);
+	ee_printf("Autoboot in %d seconds...\r\n", window_ms / 1000);
 
 	while (1) {
 		// run boot task
