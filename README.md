@@ -1,6 +1,6 @@
 # HAP Bootloader
 
-![alt text](https://api.travis-ci.org/ubis/hap-bootloader.svg?branch=develop)
+![build](https://github.com/ubis/hap-bootloader/actions/workflows/build.yml/badge.svg)
 
 HAP Bootloader is essentially the open source OpenBLT bootloader with a few modifications
 for my home automation node network.
