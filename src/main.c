@@ -27,6 +27,8 @@
 
 #define XCP_CMD_USER 0xF1
 #define XCP_USER_SET_TX_ID 0x01
+#define XCP_USER_GET_INFO 0x03
+#define HAPBOOT_PROTOCOL 1
 
 uint8_t __attribute__((used, section(".boot_version"))) g_boot_version[4] = {
 	HAPBOOT_VERSION_MAJOR,
@@ -174,7 +176,7 @@ unsigned char CpuUserProgramStartHook(void)
 	return 1;
 }
 
-// USER_CMD SET_TX_ID (bit 31: 29-bit id)
+// USER_CMD SET_TX_ID (bit 31: 29-bit id) and GET_INFO page 0
 blt_bool XcpPacketReceivedHook(blt_int8u *data, blt_int8u len)
 {
 	blt_int8u res[8] = { XCP_PID_RES };
@@ -188,6 +190,16 @@ blt_bool XcpPacketReceivedHook(blt_int8u *data, blt_int8u len)
 		// answered on the new id
 		CanSetTxMsgId(data[2] | (data[3] << 8) | (data[4] << 16) |
 			      ((blt_int32u)data[5] << 24));
+	} else if (len >= 2 && data[1] == XCP_USER_GET_INFO &&
+		   (len < 3 || data[2] == 0)) {
+		res[1] = 0;
+		res[2] = HAPBOOT_VERSION_MAJOR;
+		res[3] = HAPBOOT_VERSION_MINOR;
+		res[4] = HAPBOOT_VERSION_PATCH;
+		res[5] = HAPBOOT_VERSION_YYMM & 0xFF;
+		res[6] = HAPBOOT_VERSION_YYMM >> 8;
+		res[7] = HAPBOOT_PROTOCOL;
+		res_len = 8;
 	} else {
 		res[0] = XCP_PID_ERR;
 		res[1] = XCP_ERR_OUT_OF_RANGE;
