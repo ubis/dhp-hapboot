@@ -151,4 +151,14 @@
 /* USER_CMD is handled in main.c */
 #define BOOT_XCP_PACKET_RECEIVED_HOOK (1)
 
+/*******************************************************************************
+*   H A P B O O T   V E R S I O N
+*******************************************************************************/
+/* on top of OpenBLT's core version; also at 0x08001FF4 */
+#define HAPBOOT_VERSION_MAJOR (1)
+#define HAPBOOT_VERSION_MINOR (7)
+#define HAPBOOT_VERSION_PATCH (0)
+#define HAPBOOT_VERSION_DATE "2026.11"
+#define HAPBOOT_VERSION_YYMM (2611)
+
 #endif

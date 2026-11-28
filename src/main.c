@@ -29,13 +29,13 @@
 #define XCP_USER_SET_TX_ID 0x01
 
 uint8_t __attribute__((used, section(".boot_version"))) g_boot_version[4] = {
-	BOOT_VERSION_CORE_MAIN,
-	BOOT_VERSION_CORE_MINOR,
-	BOOT_VERSION_CORE_PATCH
+	HAPBOOT_VERSION_MAJOR,
+	HAPBOOT_VERSION_MINOR,
+	HAPBOOT_VERSION_PATCH
 };
 
 uint8_t __attribute__((used, section(".boot_date"))) g_boot_date[8] = {
-	BOOT_VERSION_CORE_DATE
+	HAPBOOT_VERSION_DATE
 };
 
 static void cpu_init(void)

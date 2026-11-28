@@ -1,49 +1,49 @@
 diff --git a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
-index 92cef883..bfafc1ca 100644
+index 5ae342e..e84c01b 100644
 --- a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 +++ b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
-@@ -148,6 +148,9 @@ void CpuStartUserProgram(void)
+@@ -147,6 +147,9 @@ void CpuStartUserProgram(void)
+     /* not a valid user program so it cannot be started */
  #if (BOOT_CONSOLE_UART_ENABLE > 0)
      ee_printf("Failed to verify checksum!\r\n");
- #endif
++#endif
 +#if (BOOT_CPU_USER_PROGRAM_START_HOOK > 0)
 +    CpuStartUserProgramStateHook(BLT_STATE_CHECKSUM_FAIL);
-+#endif
+ #endif
      return;
    }
- #if (BOOT_CPU_USER_PROGRAM_START_HOOK > 0)
-@@ -158,6 +161,9 @@ void CpuStartUserProgram(void)
+@@ -157,6 +160,9 @@ void CpuStartUserProgram(void)
+     /* callback requests the user program to not be started */
  #if (BOOT_CONSOLE_UART_ENABLE > 0)
      ee_printf("Failed to start user program!\r\n");
- #endif
++#endif
 +#if (BOOT_CPU_USER_PROGRAM_START_HOOK > 0)
 +    CpuStartUserProgramStateHook(BLT_STATE_START_HOOK_FAIL);
-+#endif
+ #endif
      return;
    }
- #endif
 diff --git a/openblt/Target/Source/backdoor.c b/openblt/Target/Source/backdoor.c
-index fae4dc1e..e158d9af 100644
+index fcdd047..f7b8526 100644
 --- a/openblt/Target/Source/backdoor.c
 +++ b/openblt/Target/Source/backdoor.c
-@@ -168,6 +168,9 @@ void BackDoorCheck(void)
+@@ -167,6 +167,9 @@ void BackDoorCheck(void)
+ 
  #if (BOOT_CONSOLE_UART_ENABLE > 0)
          ee_printf("Unable to boot system image!\r\n");
- #endif
++#endif
 +#if (BOOT_CPU_USER_PROGRAM_START_HOOK > 0)
 +        CpuStartUserProgramStateHook(BLT_STATE_START_FAIL);
-+#endif
+ #endif
        }
      }
-   }
 diff --git a/openblt/Target/Source/boot.h b/openblt/Target/Source/boot.h
-index 82480e85..438ba954 100644
+index d9fec58..32b68f4 100644
 --- a/openblt/Target/Source/boot.h
 +++ b/openblt/Target/Source/boot.h
-@@ -39,6 +39,12 @@
+@@ -37,6 +37,12 @@
+ #define BOOT_VERSION_CORE_MINOR    (6u)
+ /** \brief Patch number of the bootloader core. */
  #define BOOT_VERSION_CORE_PATCH    (0u)
- /** \brief Date of the bootloader version. */
- #define BOOT_VERSION_CORE_DATE      "2018.07"
 +/** \brief Bootloader checksum fail state. */
 +#define BLT_STATE_CHECKSUM_FAIL    (1u)
 +/** \brief Bootloader user program start hook fail state. */
@@ -53,7 +53,7 @@ index 82480e85..438ba954 100644
  
  
  /****************************************************************************************
-@@ -74,6 +80,10 @@
+@@ -72,6 +78,10 @@
  void BootInit(void);
  void BootTask(void);
  

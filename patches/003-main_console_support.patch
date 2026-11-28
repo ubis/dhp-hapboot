@@ -1,5 +1,5 @@
 diff --git a/openblt/Target/Source/backdoor.c b/openblt/Target/Source/backdoor.c
-index fae4dc1e..fcdd047f 100644
+index fae4dc1..fcdd047 100644
 --- a/openblt/Target/Source/backdoor.c
 +++ b/openblt/Target/Source/backdoor.c
 @@ -164,6 +164,10 @@ void BackDoorCheck(void)
@@ -14,7 +14,7 @@ index fae4dc1e..fcdd047f 100644
      }
    }
 diff --git a/openblt/Target/Source/boot.c b/openblt/Target/Source/boot.c
-index 9f6588ac..7b4b58c0 100644
+index 9f6588a..7b4b58c 100644
 --- a/openblt/Target/Source/boot.c
 +++ b/openblt/Target/Source/boot.c
 @@ -39,6 +39,10 @@
@@ -29,10 +29,10 @@ index 9f6588ac..7b4b58c0 100644
    CpuInit();
    /* initialize the watchdog */
 diff --git a/openblt/Target/Source/boot.h b/openblt/Target/Source/boot.h
-index 82480e85..91b8a569 100644
+index 82480e8..d9fec58 100644
 --- a/openblt/Target/Source/boot.h
 +++ b/openblt/Target/Source/boot.h
-@@ -65,6 +67,7 @@
+@@ -63,6 +63,7 @@
  #include "backdoor.h"                                 /* backdoor entry module         */
  #include "file.h"                                     /* file system module            */
  #include "com.h"                                      /* communication interface       */
@@ -42,10 +42,10 @@ index 82480e85..91b8a569 100644
  /****************************************************************************************
 diff --git a/openblt/Target/Source/console.c b/openblt/Target/Source/console.c
 new file mode 100644
-index 00000000..9ce1e2ea
+index 0000000..3ac69f6
 --- /dev/null
 +++ b/openblt/Target/Source/console.c
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,58 @@
 +/************************************************************************************//**
 +* \file         Source\console.c
 +* \brief        Bootloader Console UART communication interface source file.
@@ -93,11 +93,12 @@ index 00000000..9ce1e2ea
 +            BOOT_CONSOLE_UART_DATA_BITS,
 +            BOOT_CONSOLE_UART_STOP_BITS);
 +
-+  // send bootloader version info
-+  ee_printf("OpenBLT %s-git#%s ", BOOT_VERSION_CORE_DATE, GIT_REV);
-+
-+  // send build date
-+  ee_printf("(%s - %s)\r\n", __DATE__, __TIME__);
++  // OpenBLT core version, then the hapboot version
++  ee_printf("OpenBLT %d.%d.%d-hap%d.%d.%d-git#%s (%s - %s)\r\n",
++            BOOT_VERSION_CORE_MAIN, BOOT_VERSION_CORE_MINOR,
++            BOOT_VERSION_CORE_PATCH, HAPBOOT_VERSION_MAJOR,
++            HAPBOOT_VERSION_MINOR, HAPBOOT_VERSION_PATCH, GIT_REV,
++            __DATE__, __TIME__);
 +} /*** end of ConsoleInit ***/
 +
 +#endif /* BOOT_CONSOLE_UART_ENABLE > 0 */
@@ -105,7 +106,7 @@ index 00000000..9ce1e2ea
 +/*********************************** end of console.c **************************************/
 diff --git a/openblt/Target/Source/console.h b/openblt/Target/Source/console.h
 new file mode 100644
-index 00000000..595d3ca1
+index 0000000..595d3ca
 --- /dev/null
 +++ b/openblt/Target/Source/console.h
 @@ -0,0 +1,41 @@
@@ -152,7 +153,7 @@ index 00000000..595d3ca1
 +/*********************************** end of console.h *************************************/
 diff --git a/openblt/Target/Source/ee_printf.c b/openblt/Target/Source/ee_printf.c
 new file mode 100644
-index 00000000..17b5ddfa
+index 0000000..5fae4ea
 --- /dev/null
 +++ b/openblt/Target/Source/ee_printf.c
 @@ -0,0 +1,599 @@
