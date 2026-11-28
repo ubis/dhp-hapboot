@@ -1,0 +1,86 @@
+diff --git a/openblt/Target/Source/ARMCM3_STM32F1/flash.c b/openblt/Target/Source/ARMCM3_STM32F1/flash.c
+index 4a7862c..1735f75 100644
+--- a/openblt/Target/Source/ARMCM3_STM32F1/flash.c
++++ b/openblt/Target/Source/ARMCM3_STM32F1/flash.c
+@@ -661,6 +661,16 @@ static blt_bool FlashAddToBlock(tFlashBlockInfo *block, blt_addr address,
+     len--;
+   }
+   while (len > 0);
++  /* program a full block now: the CPU stalls while the host waits, not mid block */
++  if ((block == &blockInfo) && \
++      ((blt_addr)(dst-&(block->data[0])) == FLASH_WRITE_BLOCK_SIZE))
++  {
++    if (FlashWriteBlock(block) == BLT_FALSE)
++    {
++      return BLT_FALSE;
++    }
++    block->base_addr = FLASH_INVALID_ADDRESS;
++  }
+   /* still here so all is good */
+   return BLT_TRUE;
+ } /*** end of FlashAddToBlock ***/
+@@ -681,6 +691,8 @@ static blt_bool FlashWriteBlock(tFlashBlockInfo *block)
+   blt_int32u prog_data;
+   blt_int32u word_cnt;
+   blt_int32u timeout;
++  blt_int8u  half;
++  volatile blt_int16u *prog_half;
+ 
+   /* check that address is actually within flash */
+   sector_num = FlashGetSector(block->base_addr);
+@@ -722,36 +734,29 @@ static blt_bool FlashWriteBlock(tFlashBlockInfo *block)
+   {
+     prog_addr = block->base_addr + (word_cnt * sizeof(blt_int32u));
+     prog_data = *(volatile blt_int32u *)(&block->data[word_cnt * sizeof(blt_int32u)]);
+-    /* program the first half word */
+-    *(volatile blt_int16u *)prog_addr = (blt_int16u)prog_data;
+-    /* set the timeout time for the program operation */
+-    timeout = TimerGet() + FLASH_PROGRAM_TIME_MAX_MS;
+-    /* wait for the program operation to complete */
+-    while ((FLASH_DRV_REGS_BASE->SR & FLASH_BSY_BIT) == FLASH_BSY_BIT)
++    /* program both half words */
++    for (half = 0; half < 2; half++)
+     {
+-      /* keep the watchdog happy */
+-      CopService();
+-      /* check for timeout */
+-      if (TimerGet() > timeout)
++      prog_half = (volatile blt_int16u *)(prog_addr + (half * 2));
++      /* already there: a resent block programs the same as the first time */
++      if (*prog_half == (blt_int16u)(prog_data >> (half * 16)))
+       {
+-        result = BLT_FALSE;
+-        break;
++        continue;
+       }
+-    }
+-    /* program the second half word */
+-    *(volatile blt_int16u *)(prog_addr+2) = (blt_int16u)(prog_data >> 16);
+-    /* set the timeout time for the program operation */
+-    timeout = TimerGet() + FLASH_PROGRAM_TIME_MAX_MS;
+-    /* wait for the program operation to complete */
+-    while ((FLASH_DRV_REGS_BASE->SR & FLASH_BSY_BIT) == FLASH_BSY_BIT)
+-    {
+-      /* keep the watchdog happy */
+-      CopService();
+-      /* check for timeout */
+-      if (TimerGet() > timeout)
++      *prog_half = (blt_int16u)(prog_data >> (half * 16));
++      /* set the timeout time for the program operation */
++      timeout = TimerGet() + FLASH_PROGRAM_TIME_MAX_MS;
++      /* wait for the program operation to complete */
++      while ((FLASH_DRV_REGS_BASE->SR & FLASH_BSY_BIT) == FLASH_BSY_BIT)
+       {
+-        result = BLT_FALSE;
+-        break;
++        /* keep the watchdog happy */
++        CopService();
++        /* check for timeout */
++        if (TimerGet() > timeout)
++        {
++          result = BLT_FALSE;
++          break;
++        }
+       }
+     }
+     /* verify that the written data is actually there */
