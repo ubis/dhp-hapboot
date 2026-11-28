@@ -1,0 +1,90 @@
+diff --git a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
+index e84c01b..349f276 100644
+--- a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
++++ b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
+@@ -56,6 +56,22 @@
+ #define U_ID_2      (*((volatile blt_int32u *) 0x1FFFF7EC))
+ /** \\brief Unique device id offset 3rd register. */
+ #define U_ID_3      (*((volatile blt_int32u *) 0x1FFFF7F0))
++/** \brief RCC APB2 peripheral reset register. */
++#define RCC_APB2RSTR (*((volatile blt_int32u *) 0x4002100C))
++/** \brief RCC APB1 peripheral reset register. */
++#define RCC_APB1RSTR (*((volatile blt_int32u *) 0x40021010))
++/** \brief RCC APB2 peripheral clock enable register. */
++#define RCC_APB2ENR  (*((volatile blt_int32u *) 0x40021018))
++/** \brief RCC APB1 peripheral clock enable register. */
++#define RCC_APB1ENR  (*((volatile blt_int32u *) 0x4002101C))
++/** \brief APB2 peripherals the bootloader uses: AFIO, GPIOA-C and USART1. */
++#define CPU_APB2_USED (0x0000401Du)
++/** \brief APB1 peripherals the bootloader uses: CAN1. */
++#define CPU_APB1_USED (0x02000000u)
++/** \brief USART1 status register. */
++#define USART1_SR    (*((volatile blt_int32u *) 0x40013800))
++/** \brief USART transmission complete bit. */
++#define USART_SR_TC  (0x00000040u)
+ 
+ /****************************************************************************************
+ * Type definitions
+@@ -127,10 +143,36 @@ void CpuInit(void)
+ } /*** end of CpuInit ***/
+ 
+ 
++/************************************************************************************//**
++** \brief     Resets and stops the peripherals the bootloader used.
++** \return    none.
++**
++****************************************************************************************/
++static void CpuReleasePeripherals(void)
++{
++#if (BOOT_CONSOLE_UART_ENABLE > 0)
++  blt_int32u timeout = 100000;
++
++  /* let the last console line out */
++  while (((USART1_SR & USART_SR_TC) == 0) && (timeout-- > 0))
++  {
++    ;
++  }
++#endif
++  /* as upstream's HAL_DeInit(); clocks and the watchdog stay */
++  RCC_APB2RSTR |= CPU_APB2_USED;
++  RCC_APB2RSTR &= ~CPU_APB2_USED;
++  RCC_APB1RSTR |= CPU_APB1_USED;
++  RCC_APB1RSTR &= ~CPU_APB1_USED;
++  RCC_APB2ENR &= ~CPU_APB2_USED;
++  RCC_APB1ENR &= ~CPU_APB1_USED;
++} /*** end of CpuReleasePeripherals ***/
++
++
+ /************************************************************************************//**
+ ** \brief     Starts the user program, if one is present. In this case this function
+ **            does not return.
+-** \return    none.
++** \return    none
+ **
+ ****************************************************************************************/
+ void CpuStartUserProgram(void)
+@@ -180,11 +222,6 @@ void CpuStartUserProgram(void)
+    * user program's reset handler.
+    */
+   pProgResetHandler = (void(*)(void))(*((blt_addr *)CPU_USER_PROGRAM_STARTADDR_PTR));
+-  /* The Cortex-M3 core has interrupts enabled out of reset. the bootloader
+-   * explicitly disables these for security reasons. Enable them here again, so it does 
+-   * not have to be done by the user program.
+-   */
+-  CpuIrqEnable();
+ #if (BOOT_CONSOLE_UART_ENABLE > 0)
+   ee_printf("## Booting kernel from flash...\r\n");
+   ee_printf("\tImage Name:\tEmbedded ARM Image\r\n");
+@@ -196,6 +233,12 @@ void CpuStartUserProgram(void)
+   ee_printf("\r\n");
+   ee_printf("Starting kernel ...\r\n");
+ #endif
++  CpuReleasePeripherals();
++  /* The Cortex-M3 core has interrupts enabled out of reset. the bootloader
++   * explicitly disables these for security reasons. Enable them here again, so it does 
++   * not have to be done by the user program.
++   */
++  CpuIrqEnable();
+   /* start the user program by activating its reset interrupt service routine */
+   pProgResetHandler();
+ } /*** end of CpuStartUserProgram ***/
