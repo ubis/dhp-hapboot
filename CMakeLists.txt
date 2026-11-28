@@ -1,200 +1,110 @@
-cmake_minimum_required(VERSION 3.9.0)
-set(CMAKE_SYSTEM_NAME Generic)
+cmake_minimum_required(VERSION 3.16)
 
-# Project name
-set(PROJECT_NAME HAPBoot)
-PROJECT(${PROJECT_NAME} C ASM)
+if(NOT CMAKE_TOOLCHAIN_FILE)
+	set(CMAKE_TOOLCHAIN_FILE ${CMAKE_CURRENT_SOURCE_DIR}/cmake/arm-none-eabi.cmake)
+endif()
 
-# get HEAD's hash since I don't do versioning
-execute_process(COMMAND git rev-parse --short HEAD OUTPUT_VARIABLE GIT_REV
-		OUTPUT_STRIP_TRAILING_WHITESPACE)
+project(HAPBoot C ASM)
 
-#------------------------------------------------------------------------------#
-# 			    Compiler configuration
-#------------------------------------------------------------------------------#
+execute_process(COMMAND git describe --always --dirty --abbrev=7 --exclude=*
+		WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+		OUTPUT_VARIABLE GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE)
 
-# Chip Configuration
-set(ROOT_PROJ 	${CMAKE_CURRENT_SOURCE_DIR})
-set(CPU 	"cortex-m3")
-set(ARCH_NAME 	"arm")
-set(FAMILY 	"ARMCM3_STM32F1")
-set(CHIP 	"STM32F10x")
-set(HEAP_SIZE 	0x0800)
-set(STACK_SIZE 	0x0800)
-
-# Toolchain path
-set(TOOLCHAIN_PATH "")
-
-SET(CMAKE_C_COMPILER 	${TOOLCHAIN_PATH}arm-none-eabi-gcc)
-set(OBJCOPY 		${TOOLCHAIN_PATH}arm-none-eabi-objcopy)
-set(OBJDUMP 		${TOOLCHAIN_PATH}arm-none-eabi-objdump)
-set(CMAKE_ASM_COMPILER 	${TOOLCHAIN_PATH}arm-none-eabi-gcc)
-set(SIZE 		${TOOLCHAIN_PATH}arm-none-eabi-size)
-
-# Definitions
-add_definitions(
-	-DSTM32F1
-	-DVECT_TAB_FLASH
-	-D__HEAP_SIZE=${HEAP_SIZE}
-	-D__STACK_SIZE=${STACK_SIZE}
-	-DGIT_REV="${GIT_REV}"
-)
-
-# Compilation flags
-add_compile_options(
-	-mcpu=${CPU}		# set target cpu
-	-mthumb 		# use T32 instruction set
-	-fno-strict-aliasing 	# no strict aliasing rules
-	-fdata-sections	 	# place data into own section
-	-ffunction-sections 	# place func into own section
-	-Wall 			# show all warnings
-	-Os 			# optimize for size
-)
+set(FAMILY "ARMCM3_STM32F1")
+set(EXE_NAME hapboot_stm32f10x)
 
 #------------------------------------------------------------------------------#
 # 				   Patching
 #------------------------------------------------------------------------------#
-# Taken from: https://github.com/facebook/hhvm/blob/master/CMakeLists.txt
-# This must run before scanning for sources, otherwise new files added by
-#  patches won't exist in the buildable source file list.
-# I should consider using quilt probably.
 
-# Scan for available patches
-file(GLOB PATCHES "${CMAKE_SOURCE_DIR}/patches/*.patch")
+set(OPENBLT_DIR ${CMAKE_BINARY_DIR}/openblt-patched)
+file(GLOB PATCHES ${CMAKE_SOURCE_DIR}/patches/*.patch)
+list(SORT PATCHES)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PATCHES})
 
-# Apply patch
+file(REMOVE_RECURSE ${OPENBLT_DIR})
+file(MAKE_DIRECTORY ${OPENBLT_DIR}/openblt)
+execute_process(COMMAND git -C ${CMAKE_SOURCE_DIR}/openblt archive
+			--output=${CMAKE_BINARY_DIR}/openblt.tar HEAD Target/Source
+		RESULT_VARIABLE RESULT ERROR_VARIABLE OUTPUT)
+if(NOT RESULT EQUAL 0)
+	message(FATAL_ERROR "cannot read openblt (git submodule update --init?):\n${OUTPUT}")
+endif()
+file(ARCHIVE_EXTRACT INPUT ${CMAKE_BINARY_DIR}/openblt.tar DESTINATION ${OPENBLT_DIR}/openblt)
+
 foreach(PATCH ${PATCHES})
-	message(STATUS "Applying ${PATCH}")
-	execute_process(
-		COMMAND patch -p1 --forward --ignore-whitespace --binary
-		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-		INPUT_FILE "${PATCH}"
-		OUTPUT_VARIABLE OUTPUT
-		RESULT_VARIABLE RESULT
-	)
-
-	if (NOT RESULT EQUAL 0)
-		message(STATUS "\n${OUTPUT}")
-
-		# Unfortunately although patch will recognise that a patch is
-		#  already applied it will still return an error.
-		execute_process(
-			COMMAND patch -p1 -R --dry-run --binary
-			WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-			INPUT_FILE "${PATCH}"
-			OUTPUT_VARIABLE OUTPUT
-			RESULT_VARIABLE RESULT2
-		)
-
-		message(STATUS "\n${OUTPUT}")
-
-		if (RESULT2 EQUAL 0)
-			message(STATUS "Patch was already applied: ${PATCH}")
-		else()
-			message(FATAL_ERROR "Error applying patch ${PATCH}")
-		endif()
+	execute_process(COMMAND patch -p1 --forward --ignore-whitespace --binary -i ${PATCH}
+			WORKING_DIRECTORY ${OPENBLT_DIR}
+			RESULT_VARIABLE RESULT OUTPUT_VARIABLE OUTPUT ERROR_VARIABLE OUTPUT)
+	if(NOT RESULT EQUAL 0)
+		message(FATAL_ERROR "${PATCH} does not apply:\n${OUTPUT}")
 	endif()
-endforeach(PATCH)
-
-#------------------------------------------------------------------------------#
-# 				Project sources
-#------------------------------------------------------------------------------#
-
-# Linker script
-file(GLOB_RECURSE LINKER_SCRIPT src/stm32f103rb_flash.ld)
-
-# Set libOpenCM3 path
-set(LIBOPENCM3_DIR ${CMAKE_SOURCE_DIR}/libopencm3)
-
-# Build libOpenCM3
-add_custom_target(libopencm3 ALL make WORKING_DIRECTORY ${LIBOPENCM3_DIR})
-
-# All source files
-file(GLOB SOURCES
-	"src/*.c"
-	"src/*.S"
-
-	"openblt/Target/Source/*.c"
-	"openblt/Target/Source/${FAMILY}/*.c"
-	"openblt/Target/Source/${FAMILY}/GCC/*.c"
-)
-
-# All header files
-file(GLOB_RECURSE HEADERS
-	"src/*.h"
-
-	"openblt/Target/Source/*.h"
-	"openblt/Target/Source/${FAMILY}/*.h"
-	"openblt/Target/Source/${FAMILY}/GCC/*.h"
-)
-
-# Remove flash_layout.c from the sources to prevent compilation
-list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/flash_layout.c)
-
-set (INCLUDE_DIRS "")
-
-# Add all header folders
-foreach (_headerFile ${HEADERS})
-	get_filename_component(_dir ${_headerFile} PATH)
-	list (APPEND INCLUDE_DIRS ${_dir})
 endforeach()
 
-# Remove duplicated directories
-list(REMOVE_DUPLICATES INCLUDE_DIRS)
-
-# Include all folders
-include_directories(
-	${INCLUDE_DIRS}
-	${LIBOPENCM3_DIR}/include
-)
-
 #------------------------------------------------------------------------------#
-# 			     Linker configuration
+# 				  libopencm3
 #------------------------------------------------------------------------------#
 
-# Set output firmware name
-set(EXE_NAME "${PROJECT_NAME}_${CHIP}")
-string(TOLOWER ${EXE_NAME} EXE_NAME)
+set(LIBOPENCM3_DIR ${CMAKE_SOURCE_DIR}/libopencm3)
+set(LIBOPENCM3_LIB ${LIBOPENCM3_DIR}/lib/libopencm3_stm32f1.a)
+add_custom_target(libopencm3
+	COMMAND make -C ${LIBOPENCM3_DIR} TARGETS=stm32/f1 PREFIX=${TOOLCHAIN_PREFIX}
+	BYPRODUCTS ${LIBOPENCM3_LIB}
+	USES_TERMINAL)
 
-# Link libopenCM3
-link_directories(${LIBOPENCM3_DIR}/lib)
+#------------------------------------------------------------------------------#
+# 				  Bootloader
+#------------------------------------------------------------------------------#
 
-# Create elf executable
-add_executable(${EXE_NAME}.elf ${SOURCES} ${LINKER_SCRIPT})
+set(OPENBLT_SRC ${OPENBLT_DIR}/openblt/Target/Source)
+file(GLOB SOURCES
+	${CMAKE_SOURCE_DIR}/src/*.c
+	${CMAKE_SOURCE_DIR}/src/*.S
+	${OPENBLT_SRC}/*.c
+	${OPENBLT_SRC}/${FAMILY}/*.c
+	${OPENBLT_SRC}/${FAMILY}/GCC/*.c)
+# flash_layout.c is #included by the F1 flash driver
+list(REMOVE_ITEM SOURCES ${CMAKE_SOURCE_DIR}/src/flash_layout.c)
 
-target_link_libraries(${EXE_NAME}.elf opencm3_stm32f1)
+set(LINKER_SCRIPT ${CMAKE_SOURCE_DIR}/src/stm32f103rb_flash.ld)
 
-# Set linker flags
-set(CMAKE_EXE_LINKER_FLAGS
-	-mcpu=${CPU}
+add_executable(${EXE_NAME}.elf ${SOURCES})
+add_dependencies(${EXE_NAME}.elf libopencm3)
+
+target_include_directories(${EXE_NAME}.elf PRIVATE
+	${CMAKE_SOURCE_DIR}/src
+	${OPENBLT_SRC}
+	${OPENBLT_SRC}/${FAMILY}
+	${OPENBLT_SRC}/${FAMILY}/GCC
+	${LIBOPENCM3_DIR}/include)
+
+target_compile_definitions(${EXE_NAME}.elf PRIVATE
+	STM32F1
+	__STACK_SIZE=0x0800
+	GIT_REV="${GIT_REV}")
+
+target_compile_options(${EXE_NAME}.elf PRIVATE
+	-mcpu=cortex-m3 -mthumb
+	-Os -g -flto
+	-fno-strict-aliasing
+	-ffunction-sections -fdata-sections
+	-Wall)
+
+target_link_options(${EXE_NAME}.elf PRIVATE
+	-mcpu=cortex-m3 -mthumb
+	-Os -flto
 	-nostartfiles
-	-Wl,--defsym=__HEAP_SIZE=${HEAP_SIZE}
-	-Wl,--defsym=__STACK_SIZE=${STACK_SIZE}
-	-Wl,-script=${LINKER_SCRIPT}
 	-specs=nano.specs
+	-T${LINKER_SCRIPT}
 	-Wl,--gc-sections
-)
+	-Wl,-Map=${EXE_NAME}.map
+	-Wl,--print-memory-usage)
 
-# ';' is appended in linker flags so replace with empty space
-string(REPLACE ";" " " CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS}")
+set_property(TARGET ${EXE_NAME}.elf APPEND PROPERTY LINK_DEPENDS ${LINKER_SCRIPT})
+target_link_libraries(${EXE_NAME}.elf ${LIBOPENCM3_LIB})
 
-#------------------------------------------------------------------------------#
-# 			     Build configuration
-#------------------------------------------------------------------------------#
-
-# Set output file names
-set(ELF_FILE ${PROJECT_BINARY_DIR}/${EXE_NAME}.elf)
-set(BIN_FILE ${PROJECT_BINARY_DIR}/${EXE_NAME}.bin)
-set(HEX_FILE ${PROJECT_BINARY_DIR}/${EXE_NAME}.hex)
-
-# Set build command
-add_custom_command(TARGET "${EXE_NAME}.elf" POST_BUILD
-	COMMENT "Generating bootloader image..."
-
-	# Build .hex and .bin files
-	COMMAND ${OBJCOPY} -Obinary ${ELF_FILE} ${BIN_FILE}
-	COMMAND ${OBJCOPY} -Oihex  ${ELF_FILE} ${HEX_FILE}
-
-	# Display size
-	COMMAND ${SIZE} -B -d ${EXE_NAME}.elf
-)
+add_custom_command(TARGET ${EXE_NAME}.elf POST_BUILD
+	COMMAND ${CMAKE_OBJCOPY} -Obinary ${EXE_NAME}.elf ${EXE_NAME}.bin
+	COMMAND ${CMAKE_OBJCOPY} -Oihex ${EXE_NAME}.elf ${EXE_NAME}.hex
+	COMMAND ${CMAKE_SIZE} -B -d ${EXE_NAME}.elf
+	COMMENT "Generating bootloader image...")

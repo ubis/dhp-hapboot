@@ -74,3 +74,17 @@ Starting kernel ...
 ===> tty0,115200n8 enabled
 ===> running on dhp `TempSensor` hardware...
 ```
+
+## Building
+
+Needs a GNU Arm toolchain (`arm-none-eabi-gcc`), CMake, make, patch, git
+and python3.
+
+```
+git submodule update --init
+cmake -B build                  # -DTOOLCHAIN_PREFIX=/path/to/arm-none-eabi-
+cmake --build build
+```
+
+The patches in `patches/` are applied to a copy of the OpenBLT sources in
+`build/`. Output: `build/hapboot_stm32f10x.{elf,hex,bin}`.

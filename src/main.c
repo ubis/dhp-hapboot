@@ -24,13 +24,13 @@
 
 #define WATCHDOG_PERIOD_MS 5000
 
-uint8_t __attribute__((section(".boot_version"))) g_boot_version[4] = {
+uint8_t __attribute__((used, section(".boot_version"))) g_boot_version[4] = {
 	BOOT_VERSION_CORE_MAIN,
 	BOOT_VERSION_CORE_MINOR,
 	BOOT_VERSION_CORE_PATCH
 };
 
-uint8_t __attribute__((section(".boot_date"))) g_boot_date[8] = {
+uint8_t __attribute__((used, section(".boot_date"))) g_boot_date[8] = {
 	BOOT_VERSION_CORE_DATE
 };
 
