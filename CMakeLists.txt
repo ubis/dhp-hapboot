@@ -114,13 +114,14 @@ target_compile_definitions(${EXE_NAME}.elf PRIVATE
 target_compile_options(${EXE_NAME}.elf PRIVATE
 	-mcpu=cortex-m3 -mthumb
 	-Os -g -flto
+	-fno-builtin-printf
 	-fno-strict-aliasing
 	-ffunction-sections -fdata-sections
 	-Wall)
 
 target_link_options(${EXE_NAME}.elf PRIVATE
 	-mcpu=cortex-m3 -mthumb
-	-Os -flto
+	-Os -flto -fno-builtin-printf
 	-nostartfiles
 	-specs=nano.specs
 	-T${LINKER_SCRIPT}

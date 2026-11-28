@@ -1,11 +1,11 @@
 diff --git a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
-index 7d55a97..2bdede1 100644
+index bf49c95..a27f6f8 100644
 --- a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 +++ b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 @@ -121,6 +121,9 @@ void CpuStartUserProgram(void)
      /* not a valid user program so it cannot be started */
  #if (BOOT_CONSOLE_UART_ENABLE > 0)
-     ee_printf("Failed to verify checksum!\r\n");
+     printf("Failed to verify checksum!\r\n");
 +#endif
 +#if (BOOT_CPU_USER_PROGRAM_START_HOOK > 0)
 +    CpuStartUserProgramStateHook(BLT_STATE_CHECKSUM_FAIL);
@@ -23,13 +23,13 @@ index 7d55a97..2bdede1 100644
    }
  #endif
 diff --git a/openblt/Target/Source/backdoor.c b/openblt/Target/Source/backdoor.c
-index e3b8669..0ef7ca8 100644
+index 4eea5ee..593d644 100644
 --- a/openblt/Target/Source/backdoor.c
 +++ b/openblt/Target/Source/backdoor.c
 @@ -166,6 +166,9 @@ void BackDoorCheck(void)
          CpuStartUserProgram();
  #if (BOOT_CONSOLE_UART_ENABLE > 0)
-         ee_printf("Unable to boot system image!\r\n");
+         printf("Unable to boot system image!\r\n");
 +#endif
 +#if (BOOT_CPU_USER_PROGRAM_START_HOOK > 0)
 +        CpuStartUserProgramStateHook(BLT_STATE_START_FAIL);

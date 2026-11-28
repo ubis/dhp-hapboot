@@ -1,5 +1,5 @@
 diff --git a/openblt/Target/Source/ARMCM3_STM32F1/can.c b/openblt/Target/Source/ARMCM3_STM32F1/can.c
-index 01d30e0..ae25e29 100644
+index 01d30e0..1862219 100644
 --- a/openblt/Target/Source/ARMCM3_STM32F1/can.c
 +++ b/openblt/Target/Source/ARMCM3_STM32F1/can.c
 @@ -336,6 +336,10 @@ void CanInit(void)
@@ -8,7 +8,7 @@ index 01d30e0..ae25e29 100644
    CANx->FMR &= ~CAN_BIT_FINIT;
 +
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+    ee_printf("CAN at %d bit/s initialized, ready!\r\n", BOOT_COM_CAN_BAUDRATE);
++    printf("CAN at %d bit/s initialized, ready!\r\n", BOOT_COM_CAN_BAUDRATE);
 +#endif
  } /*** end of CanInit ***/
  
@@ -117,7 +117,7 @@ index 0000000..ce98883
 +
 +/*********************************** end of console.c *************************************/
 diff --git a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
-index 92cef88..7d55a97 100644
+index 92cef88..bf49c95 100644
 --- a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 +++ b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 @@ -46,7 +46,29 @@
@@ -156,11 +156,11 @@ index 92cef88..7d55a97 100644
    CpuIrqDisable();
 +
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("CPU:    STM32F10xxx ARMv7-M Cortex-M3\r\n");
-+  ee_printf("CLK:    %d MHz\r\n", BOOT_CPU_SYSTEM_SPEED_KHZ / 1000);
-+  ee_printf("Flash:  %d KiB\r\n", FLASH_SIZE);
-+  ee_printf("UID:    %08X%08X%08X\r\n", U_ID_1, U_ID_2, U_ID_3);
-+  ee_printf("\r\n");
++  printf("CPU:    STM32F10xxx ARMv7-M Cortex-M3\r\n");
++  printf("CLK:    %d MHz\r\n", BOOT_CPU_SYSTEM_SPEED_KHZ / 1000);
++  printf("Flash:  %d KiB\r\n", FLASH_SIZE);
++  printf("UID:    %08X%08X%08X\r\n", U_ID_1, U_ID_2, U_ID_3);
++  printf("\r\n");
 +#endif
  } /*** end of CpuInit ***/
  
@@ -170,7 +170,7 @@ index 92cef88..7d55a97 100644
    void (*pProgResetHandler)(void);
  
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("\r\nPreparing to boot...\r\n");
++  printf("\r\nPreparing to boot...\r\n");
 +#endif
 +
    /* check if a user program is present by verifying the checksum */
@@ -178,7 +178,7 @@ index 92cef88..7d55a97 100644
    {
      /* not a valid user program so it cannot be started */
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+    ee_printf("Failed to verify checksum!\r\n");
++    printf("Failed to verify checksum!\r\n");
 +#endif
      return;
    }
@@ -188,19 +188,19 @@ index 92cef88..7d55a97 100644
     */
    CpuIrqEnable();
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("## Booting kernel from flash...\r\n");
-+  ee_printf("\tImage Name:   Embedded ARM Image\r\n");
-+  ee_printf("\tImage Type:   arm,cortex-m3 Image\r\n");
-+  ee_printf("\tLoad Address: %08X\r\n", CPU_USER_PROGRAM_VECTABLE_OFFSET);
-+  ee_printf("\tEntry Point:  %08X\r\n", CPU_USER_PROGRAM_VECTABLE_OFFSET);
-+  ee_printf("\tLoading Kernel Image ... OK\r\n");
-+  ee_printf("OK\r\n\r\nStarting kernel ...\r\n\r\n");
++  printf("## Booting kernel from flash...\r\n");
++  printf("\tImage Name:   Embedded ARM Image\r\n");
++  printf("\tImage Type:   arm,cortex-m3 Image\r\n");
++  printf("\tLoad Address: %08X\r\n", CPU_USER_PROGRAM_VECTABLE_OFFSET);
++  printf("\tEntry Point:  %08X\r\n", CPU_USER_PROGRAM_VECTABLE_OFFSET);
++  printf("\tLoading Kernel Image ... OK\r\n");
++  printf("OK\r\n\r\nStarting kernel ...\r\n\r\n");
 +#endif
    /* start the user program by activating its reset interrupt service routine */
    pProgResetHandler();
  } /*** end of CpuStartUserProgram ***/
 diff --git a/openblt/Target/Source/backdoor.c b/openblt/Target/Source/backdoor.c
-index fae4dc1..e3b8669 100644
+index fae4dc1..4eea5ee 100644
 --- a/openblt/Target/Source/backdoor.c
 +++ b/openblt/Target/Source/backdoor.c
 @@ -164,6 +164,9 @@ void BackDoorCheck(void)
@@ -208,13 +208,13 @@ index fae4dc1..e3b8669 100644
           */
          CpuStartUserProgram();
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+        ee_printf("Unable to boot system image!\r\n");
++        printf("Unable to boot system image!\r\n");
 +#endif
        }
      }
    }
 diff --git a/openblt/Target/Source/xcp.c b/openblt/Target/Source/xcp.c
-index 0cf6599..d116304 100644
+index 0cf6599..c9f0477 100644
 --- a/openblt/Target/Source/xcp.c
 +++ b/openblt/Target/Source/xcp.c
 @@ -144,6 +144,54 @@ static const blt_int8s xcpStationId[] = XCP_STATION_ID_STRING;
@@ -265,7 +265,7 @@ index 0cf6599..d116304 100644
 +    bar[i] = (i < (pct / 5)) ? '#' : ' ';
 +  }
 +  bar[20] = '\0';
-+  ee_printf("\r[%s] %d%%", bar, pct);
++  printf("\r[%s] %d%%", bar, pct);
 +} /*** end of XcpProgress ***/
 +#endif
 +
@@ -278,7 +278,7 @@ index 0cf6599..d116304 100644
    NvmInit();
 +
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("Connected to host\r\n");
++  printf("Connected to host\r\n");
 +#endif
  } /*** end of XcpCmdConnect ***/
  
@@ -288,7 +288,7 @@ index 0cf6599..d116304 100644
    /* indicate that the xcp connection is disconnected */
    xcpInfo.connected = 0;
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("Disconnected\r\n");
++  printf("Disconnected\r\n");
 +#endif
  
    /* enable resource protection */
@@ -298,7 +298,7 @@ index 0cf6599..d116304 100644
    /* set packet length */
    xcpInfo.ctoLen = 7;
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("Programming mode started\r\n");
++  printf("Programming mode started\r\n");
 +#endif
  } /*** end of XcpCmdProgramStart ***/
  
@@ -332,7 +332,7 @@ index 0cf6599..d116304 100644
  #endif
  
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("Erasing flash at offset 0x%08x, size 0x%08x\r\n", xcpInfo.mta,
++  printf("Erasing flash at offset 0x%08x, size 0x%08x\r\n", xcpInfo.mta,
 +            *(blt_int32u *)&data[4]);
 +  xcpProgTotal = *(blt_int32u *)&data[4];
 +  xcpProgDone = 0;
@@ -346,7 +346,7 @@ index 0cf6599..d116304 100644
     * firmware. it is okay if the code does not return here. 
     */
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("\r\nFlashing complete, resetting...\r\n");
++  printf("\r\nFlashing complete, resetting...\r\n");
 +#endif
    CpuStartUserProgram();
  

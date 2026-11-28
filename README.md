@@ -10,7 +10,6 @@ done for STM32F1xx architecture only.
 
 HAP Bootloader contains the following changes:
 * some sort of console support, mostly printing messages and other information, input is not supported yet;
-* using ee_printf implementation;
 * initial "u-boot style like" boot-up information and messages;
 * availability to set custom CAN RX/TX FD "on-the-fly";
 * availability to hook bootloader state to determine state in main project;

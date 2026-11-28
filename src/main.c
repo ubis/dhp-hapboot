@@ -293,8 +293,8 @@ static void countdown(unsigned int elapsed_ms, unsigned int window_ms)
 		return;
 	}
 
-	ee_printf("\rAutoboot in %u seconds...",
-		  (window_ms - elapsed_ms + 999) / 1000);
+	printf("\rAutoboot in %u seconds...",
+	       (window_ms - elapsed_ms + 999) / 1000);
 	next_ms += 1000;
 }
 
@@ -327,12 +327,12 @@ int main(void)
 	if (take_stay_request()) {
 		window_ms = STAY_WINDOW_MS;
 		BackDoorExtend(STAY_WINDOW_MS - BOOT_BACKDOOR_ENTRY_TIMEOUT_MS);
-		ee_printf("Staying in bootloader on request\r\n");
+		printf("Staying in bootloader on request\r\n");
 	}
 
-	ee_printf("\r\n");
-	ee_printf("Address: %02X%04X\r\n", ext_part, dev_addr);
-	ee_printf("Sending boot init command...\r\n\r\n");
+	printf("\r\n");
+	printf("Address: %02X%04X\r\n", ext_part, dev_addr);
+	printf("Sending boot init command...\r\n\r\n");
 	send_boot_init();
 
 	start = TimerGet();
