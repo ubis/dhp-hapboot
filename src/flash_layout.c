@@ -1,5 +1,5 @@
 /*
- *		      HAP-Bootoader, based on OpenBLT
+ *		      hapboot1, based on OpenBLT
  *
  *	@author		Jokubas Maciulaitis (ubis)
  *	@file		flash_layout.c
