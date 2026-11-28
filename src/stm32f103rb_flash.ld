@@ -124,9 +124,11 @@ SECTIONS
 	} > ROM
 	__exidx_end = .;
 
-	__etext = .;
-		
-	.data : AT (__etext)
+	/* .data's initial values are stored in ROM: the location counter is past
+	 * the BOOT region here, and an image byte at 0x08002000 would land in the
+	 * application.
+	 */
+	.data :
 	{
 		__data_start__ = .;
 		*(vtable)
@@ -157,7 +159,9 @@ SECTIONS
 		/* All data end */
 		__data_end__ = .;
 
-	} > RAM
+	} > RAM AT > ROM
+
+	__etext = LOADADDR(.data);
 
 	.bss (NOLOAD):
 	{
