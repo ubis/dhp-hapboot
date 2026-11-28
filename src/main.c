@@ -207,6 +207,11 @@ blt_bool NvmVerifyChecksumHook(void)
 	}
 }
 
+blt_int32u XcpComputeCrc32Hook(blt_int32u address, blt_int32u length)
+{
+	return crc32_ieee((const uint8_t *)address, length);
+}
+
 // USER_CMD SET_TX_ID (bit 31: 29-bit id) and GET_INFO page 0
 blt_bool XcpPacketReceivedHook(blt_int8u *data, blt_int8u len)
 {

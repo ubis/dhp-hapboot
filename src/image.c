@@ -13,8 +13,8 @@ static uint32_t get_le32(const uint8_t *p)
 	return p[0] | (p[1] << 8) | (p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
-// metadata read as zero, OpenBLT's checksum word at 0xEC as erased
-static uint32_t image_crc(const uint8_t *base, uint32_t len)
+// as_image: metadata read as zero, OpenBLT's checksum word at 0xEC as erased
+static uint32_t crc32(const uint8_t *base, uint32_t len, int as_image)
 {
 	uint32_t crc = 0xFFFFFFFFu;
 	uint32_t i;
@@ -23,10 +23,11 @@ static uint32_t image_crc(const uint8_t *base, uint32_t len)
 	for (i = 0; i < len; i++) {
 		uint8_t byte = base[i];
 
-		if (i >= IMAGE_META_OFFSET &&
+		if (as_image && i >= IMAGE_META_OFFSET &&
 		    i < IMAGE_META_OFFSET + IMAGE_META_SIZE) {
 			byte = 0;
-		} else if (i >= IMAGE_CS_OFFSET && i < IMAGE_CS_OFFSET + 4) {
+		} else if (as_image && i >= IMAGE_CS_OFFSET &&
+			   i < IMAGE_CS_OFFSET + 4) {
 			byte = 0xFF;
 		}
 
@@ -37,6 +38,11 @@ static uint32_t image_crc(const uint8_t *base, uint32_t len)
 	}
 
 	return ~crc;
+}
+
+uint32_t crc32_ieee(const uint8_t *p, uint32_t len)
+{
+	return crc32(p, len, 0);
 }
 
 enum image_status image_check(const uint8_t *base, uint32_t max_len)
@@ -57,7 +63,7 @@ enum image_status image_check(const uint8_t *base, uint32_t max_len)
 		return IMAGE_BAD;
 	}
 
-	if (image_crc(base, len) != crc) {
+	if (crc32(base, len, 1) != crc) {
 		return IMAGE_BAD;
 	}
 

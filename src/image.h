@@ -30,4 +30,7 @@ enum image_status {
 /* the board word is left to the host */
 enum image_status image_check(const uint8_t *base, uint32_t max_len);
 
+/* as zlib.crc32 */
+uint32_t crc32_ieee(const uint8_t *p, uint32_t len);
+
 #endif
