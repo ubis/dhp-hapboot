@@ -36,7 +36,11 @@ uint8_t __attribute__((used, section(".boot_date"))) g_boot_date[8] = {
 
 static void cpu_init(void)
 {
+	// deprecated, but the same clock setup the deployed loaders run
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 	rcc_clock_setup_in_hse_8mhz_out_72mhz();
+#pragma GCC diagnostic pop
 
 	rcc_periph_clock_enable(RCC_AFIO);
 	rcc_periph_clock_enable(RCC_USART1);
