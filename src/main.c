@@ -10,6 +10,7 @@
 #include <boot.h>
 #include <can.h>
 #include <xcp.h>
+#include <com.h>
 #include <libopencm3/stm32/rcc.h>
 #include <libopencm3/stm32/gpio.h>
 #include <libopencm3/stm32/usart.h>
@@ -23,6 +24,9 @@
 #define U_ID_LEN 12
 
 #define WATCHDOG_PERIOD_MS 5000
+
+#define XCP_CMD_USER 0xF1
+#define XCP_USER_SET_TX_ID 0x01
 
 uint8_t __attribute__((used, section(".boot_version"))) g_boot_version[4] = {
 	BOOT_VERSION_CORE_MAIN,
@@ -168,6 +172,30 @@ unsigned char CpuUserProgramStartHook(void)
 	// send prepare run application
 	CanTransmitPacket(&buffer[0], sizeof(buffer) / sizeof(buffer[0]));
 	return 1;
+}
+
+// USER_CMD SET_TX_ID (bit 31: 29-bit id)
+blt_bool XcpPacketReceivedHook(blt_int8u *data, blt_int8u len)
+{
+	blt_int8u res[8] = { XCP_PID_RES };
+	blt_int8u res_len = 1;
+
+	if (data[0] != XCP_CMD_USER || XcpIsConnected() == BLT_FALSE) {
+		return BLT_FALSE;
+	}
+
+	if (len >= 6 && data[1] == XCP_USER_SET_TX_ID) {
+		// answered on the new id
+		CanSetTxMsgId(data[2] | (data[3] << 8) | (data[4] << 16) |
+			      ((blt_int32u)data[5] << 24));
+	} else {
+		res[0] = XCP_PID_ERR;
+		res[1] = XCP_ERR_OUT_OF_RANGE;
+		res_len = 2;
+	}
+
+	ComTransmitPacket(res, res_len);
+	return BLT_TRUE;
 }
 
 void CopInitHook(void)

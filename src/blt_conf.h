@@ -145,4 +145,10 @@
  */
 #define BOOT_BACKDOOR_ENTRY_TIMEOUT_MS (5000)
 
+/*******************************************************************************
+*   X C P   C O N F I G U R A T I O N
+*******************************************************************************/
+/* USER_CMD is handled in main.c */
+#define BOOT_XCP_PACKET_RECEIVED_HOOK (1)
+
 #endif
