@@ -15,6 +15,7 @@
 #include <flash.h>
 #include <backdoor.h>
 #include <libopencm3/stm32/rcc.h>
+#include <libopencm3/stm32/flash.h>
 #include <libopencm3/stm32/pwr.h>
 #include <libopencm3/stm32/f1/bkp.h>
 #include <libopencm3/stm32/gpio.h>
@@ -30,6 +31,12 @@
 #define U_ID_LEN 12
 
 #define WATCHDOG_PERIOD_MS 5000
+
+#define PLL_MUL (BOOT_CPU_SYSTEM_SPEED_KHZ / BOOT_CPU_XTAL_SPEED_KHZ)
+
+_Static_assert(PLL_MUL * BOOT_CPU_XTAL_SPEED_KHZ == BOOT_CPU_SYSTEM_SPEED_KHZ &&
+	       PLL_MUL >= 2 && PLL_MUL <= 16 && BOOT_CPU_SYSTEM_SPEED_KHZ <= 72000,
+	       "system speed must be 2-16 times the crystal, at most 72 MHz");
 
 // stay request from the application
 #define HAPBOOT_STATE_STAY 0xB007057Au
@@ -52,24 +59,29 @@ uint8_t __attribute__((used, section(".boot_date"))) g_boot_date[8] = {
 
 static void cpu_init(void)
 {
-	// deprecated, but the same clock setup the deployed loaders run
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-	rcc_clock_setup_in_hse_8mhz_out_72mhz();
-#pragma GCC diagnostic pop
+	// HSE x PLL_MUL; AHB and APB2 undivided as after reset, APB1 halved as
+	// OpenBLT's CAN timing expects
+	rcc_osc_on(RCC_HSE);
+	rcc_wait_for_osc_ready(RCC_HSE);
+	rcc_set_ppre1(RCC_CFGR_PPRE_DIV2);
+	flash_set_ws(BOOT_CPU_SYSTEM_SPEED_KHZ > 48000 ? FLASH_ACR_LATENCY_2WS :
+		     BOOT_CPU_SYSTEM_SPEED_KHZ > 24000 ? FLASH_ACR_LATENCY_1WS :
+		     FLASH_ACR_LATENCY_0WS);
+	rcc_set_pll_multiplication_factor(PLL_MUL - 2);
+	rcc_set_pll_source(RCC_CFGR_PLLSRC_HSE_CLK);
+	rcc_osc_on(RCC_PLL);
+	rcc_wait_for_osc_ready(RCC_PLL);
+	rcc_set_sysclk_source(RCC_CFGR_SW_SYSCLKSEL_PLLCLK);
+	rcc_ahb_frequency = BOOT_CPU_SYSTEM_SPEED_KHZ * 1000;
+	rcc_apb1_frequency = BOOT_CPU_SYSTEM_SPEED_KHZ * 500;
+	rcc_apb2_frequency = BOOT_CPU_SYSTEM_SPEED_KHZ * 1000;
 
 	rcc_periph_clock_enable(RCC_AFIO);
 	rcc_periph_clock_enable(RCC_USART1);
 	rcc_periph_clock_enable(RCC_CAN1);
-
 	rcc_periph_clock_enable(RCC_GPIOA);
-	rcc_periph_clock_enable(RCC_GPIOB);
-	rcc_periph_clock_enable(RCC_GPIOC);
 
-	// set all PA/PB/PC pins as input
-	gpio_set_mode(GPIOA, GPIO_MODE_INPUT, GPIO_CNF_INPUT_FLOAT, GPIO_ALL);
-	gpio_set_mode(GPIOB, GPIO_MODE_INPUT, GPIO_CNF_INPUT_FLOAT, GPIO_ALL);
-	gpio_set_mode(GPIOC, GPIO_MODE_INPUT, GPIO_CNF_INPUT_FLOAT, GPIO_ALL);
+	// other pins keep their reset state
 
 	// UART TX
 	gpio_set_mode(GPIOA, GPIO_MODE_OUTPUT_50_MHZ,
