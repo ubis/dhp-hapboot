@@ -2,7 +2,7 @@
  *		      hapboot1, based on OpenBLT
  *
  *	@author		Jokubas Maciulaitis (ubis)
- *	@file		protodef.c
+ *	@file		protodef.h
  *	@date		2019 05 11
  */
 
