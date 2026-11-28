@@ -1,0 +1,14 @@
+root = true
+
+[*.{c,h,S,ld}]
+indent_style = tab
+tab_width = 8
+indent_size = 8
+
+[CMakeLists.txt]
+indent_style = tab
+tab_width = 8
+
+[*.{yml,md}]
+indent_style = space
+indent_size = 2
