@@ -100,6 +100,9 @@
 // Configure the size of the default memory device (typically flash EEPROM)
 #define BOOT_NVM_SIZE_KB (128)
 
+/* image check in main.c */
+#define BOOT_NVM_CHECKSUM_HOOKS_ENABLE (1)
+
 /*******************************************************************************
 *   F L A S H   M E M O R Y   D R I V E R   C O N F I G U R A T I O N
 *******************************************************************************/

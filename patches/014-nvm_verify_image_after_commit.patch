@@ -1,0 +1,19 @@
+diff --git a/openblt/Target/Source/ARMCM3_STM32F1/nvm.c b/openblt/Target/Source/ARMCM3_STM32F1/nvm.c
+index 8b83f9e..e7ed68d 100644
+--- a/openblt/Target/Source/ARMCM3_STM32F1/nvm.c
++++ b/openblt/Target/Source/ARMCM3_STM32F1/nvm.c
+@@ -239,7 +239,13 @@ blt_bool NvmDone(void)
+ #endif
+ 
+   /* finish up internal driver operations */
+-  return FlashDone();
++  if (FlashDone() == BLT_FALSE)
++  {
++    return BLT_FALSE;
++  }
++
++  /* fail the commit of an image that would not boot */
++  return NvmVerifyChecksum();
+ } /*** end of NvmDone ***/
+ 
+ 

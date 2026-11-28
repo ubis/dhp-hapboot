@@ -11,6 +11,8 @@
 #include <can.h>
 #include <xcp.h>
 #include <com.h>
+#include <nvm.h>
+#include <flash.h>
 #include <libopencm3/stm32/rcc.h>
 #include <libopencm3/stm32/gpio.h>
 #include <libopencm3/stm32/usart.h>
@@ -18,6 +20,7 @@
 #include <libopencm3/stm32/iwdg.h>
 
 #include "protodef.h"
+#include "image.h"
 
 // unique stm32f1 id 96bit
 #define U_ID_1 (*((unsigned int *) 0x1FFFF7E8))
@@ -174,6 +177,27 @@ unsigned char CpuUserProgramStartHook(void)
 	// send prepare run application
 	CanTransmitPacket(&buffer[0], sizeof(buffer) / sizeof(buffer[0]));
 	return 1;
+}
+
+blt_bool NvmWriteChecksumHook(void)
+{
+	// older loaders boot by this checksum
+	return FlashWriteChecksum();
+}
+
+blt_bool NvmVerifyChecksumHook(void)
+{
+	const uint8_t *base = (const uint8_t *)NvmGetUserProgBaseAddress();
+	uint32_t max_len = FLASH_BASE + BOOT_NVM_SIZE_KB * 1024 - (uint32_t)base;
+
+	switch (image_check(base, max_len)) {
+	case IMAGE_LEGACY:
+		return FlashVerifyChecksum();
+	case IMAGE_OK:
+		return BLT_TRUE;
+	default:
+		return BLT_FALSE;
+	}
 }
 
 // USER_CMD SET_TX_ID (bit 31: 29-bit id) and GET_INFO page 0
