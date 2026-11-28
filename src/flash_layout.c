@@ -6,7 +6,7 @@
  *	@date		2019 04 22
  */
 
-/* Array wit the layout of the flash memory.
+/* Array with the layout of the flash memory.
  *  Also controls what part of the flash memory is reserved for the bootloader.
  *  If the bootloader size changes, the reserved sectors for the bootloader
  *   might need adjustment to make sure the bootloader doesn't get overwritten.
