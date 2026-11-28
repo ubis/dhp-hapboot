@@ -1,5 +1,5 @@
 diff --git a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
-index e84c01b..349f276 100644
+index 2bdede1..3120761 100644
 --- a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 +++ b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 @@ -56,6 +56,22 @@
@@ -25,7 +25,7 @@ index e84c01b..349f276 100644
  
  /****************************************************************************************
  * Type definitions
-@@ -127,10 +143,36 @@ void CpuInit(void)
+@@ -101,10 +117,36 @@ void CpuInit(void)
  } /*** end of CpuInit ***/
  
  
@@ -63,7 +63,7 @@ index e84c01b..349f276 100644
  **
  ****************************************************************************************/
  void CpuStartUserProgram(void)
-@@ -180,11 +222,6 @@ void CpuStartUserProgram(void)
+@@ -151,11 +193,6 @@ void CpuStartUserProgram(void)
     * user program's reset handler.
     */
    pProgResetHandler = (void(*)(void))(*((blt_addr *)CPU_USER_PROGRAM_STARTADDR_PTR));
@@ -74,10 +74,10 @@ index e84c01b..349f276 100644
 -  CpuIrqEnable();
  #if (BOOT_CONSOLE_UART_ENABLE > 0)
    ee_printf("## Booting kernel from flash...\r\n");
-   ee_printf("\tImage Name:\tEmbedded ARM Image\r\n");
-@@ -196,6 +233,12 @@ void CpuStartUserProgram(void)
-   ee_printf("\r\n");
-   ee_printf("Starting kernel ...\r\n");
+   ee_printf("\tImage Name:   Embedded ARM Image\r\n");
+@@ -165,6 +202,12 @@ void CpuStartUserProgram(void)
+   ee_printf("\tLoading Kernel Image ... OK\r\n");
+   ee_printf("OK\r\n\r\nStarting kernel ...\r\n\r\n");
  #endif
 +  CpuReleasePeripherals();
 +  /* The Cortex-M3 core has interrupts enabled out of reset. the bootloader

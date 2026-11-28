@@ -1,5 +1,5 @@
 diff --git a/openblt/Target/Source/ARMCM3_STM32F1/can.c b/openblt/Target/Source/ARMCM3_STM32F1/can.c
-index 4509a89f..8a8bdc71 100644
+index 01d30e0..ae25e29 100644
 --- a/openblt/Target/Source/ARMCM3_STM32F1/can.c
 +++ b/openblt/Target/Source/ARMCM3_STM32F1/can.c
 @@ -336,6 +336,10 @@ void CanInit(void)
@@ -15,7 +15,7 @@ index 4509a89f..8a8bdc71 100644
  
 diff --git a/openblt/Target/Source/ARMCM3_STM32F1/console.c b/openblt/Target/Source/ARMCM3_STM32F1/console.c
 new file mode 100644
-index 00000000..ce988834
+index 0000000..ce98883
 --- /dev/null
 +++ b/openblt/Target/Source/ARMCM3_STM32F1/console.c
 @@ -0,0 +1,97 @@
@@ -117,7 +117,7 @@ index 00000000..ce988834
 +
 +/*********************************** end of console.c *************************************/
 diff --git a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
-index 92cef883..4f17d8c1 100644
+index 92cef88..7d55a97 100644
 --- a/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 +++ b/openblt/Target/Source/ARMCM3_STM32F1/cpu.c
 @@ -46,7 +46,29 @@
@@ -150,53 +150,27 @@ index 92cef883..4f17d8c1 100644
  
  /****************************************************************************************
  * Hook functions
-@@ -68,6 +90,40 @@ void CpuInit(void)
+@@ -68,6 +90,14 @@ void CpuInit(void)
     * be that the user program did not properly disable the interrupt generation of 
     * peripherals. */
    CpuIrqDisable();
 +
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  // read cpu_id register
-+  tCPUIdInfo *cpuid_reg = (tCPUIdInfo *)&CPU_ID;
-+
-+  ee_printf("CPU: \tSTM32F10xxx ");
-+
-+  switch (cpuid_reg->implmnt) {
-+  case 0x41:
-+    ee_printf("ARM");
-+    break;
-+  default:
-+    ee_printf("unknown");
-+    break;
-+  }
-+
-+  switch (cpuid_reg->fconst) {
-+  case 0x0F:
-+    ee_printf("v7-M");
-+    break;
-+  }
-+
-+  switch (cpuid_reg->partno) {
-+  case 0x0C23:
-+    ee_printf(" Cortex-M3");
-+    break;
-+  }
-+
-+  ee_printf("\r\n");
-+  ee_printf("CLK: \t%02d MHz\r\n", BOOT_CPU_SYSTEM_SPEED_KHZ / 1000);
-+  ee_printf("Flash: \t%02d KiB\r\n", FLASH_SIZE);
-+  ee_printf("UID: \t%08X%08X%08X\r\n", U_ID_1, U_ID_2, U_ID_3);
++  ee_printf("CPU:    STM32F10xxx ARMv7-M Cortex-M3\r\n");
++  ee_printf("CLK:    %d MHz\r\n", BOOT_CPU_SYSTEM_SPEED_KHZ / 1000);
++  ee_printf("Flash:  %d KiB\r\n", FLASH_SIZE);
++  ee_printf("UID:    %08X%08X%08X\r\n", U_ID_1, U_ID_2, U_ID_3);
 +  ee_printf("\r\n");
 +#endif
  } /*** end of CpuInit ***/
  
  
-@@ -81,10 +137,17 @@ void CpuStartUserProgram(void)
+@@ -81,10 +111,17 @@ void CpuStartUserProgram(void)
  {
    void (*pProgResetHandler)(void);
  
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("\r\n\r\nPreparing to boot...\n\r\n");
++  ee_printf("\r\nPreparing to boot...\r\n");
 +#endif
 +
    /* check if a user program is present by verifying the checksum */
@@ -209,96 +183,171 @@ index 92cef883..4f17d8c1 100644
      return;
    }
  #if (BOOT_CPU_USER_PROGRAM_START_HOOK > 0)
-@@ -92,6 +155,9 @@ void CpuStartUserProgram(void)
-   if (CpuUserProgramStartHook() == BLT_FALSE)
-   {
-     /* callback requests the user program to not be started */
-+#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+    ee_printf("Failed to start user program!\r\n");
-+#endif
-     return;
-   }
- #endif
-@@ -113,6 +179,17 @@ void CpuStartUserProgram(void)
+@@ -113,6 +150,15 @@ void CpuStartUserProgram(void)
     * not have to be done by the user program.
     */
    CpuIrqEnable();
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
 +  ee_printf("## Booting kernel from flash...\r\n");
-+  ee_printf("\tImage Name:\tEmbedded ARM Image\r\n");
-+  ee_printf("\tImage Type:\tARM Cortex-M3 Kernel Image\r\n");
-+  ee_printf("\tLoad Address:\t%08X\r\n", CPU_USER_PROGRAM_VECTABLE_OFFSET);
-+  ee_printf("\tEntry Point:\t%08X\r\n", SCB_VTOR);
++  ee_printf("\tImage Name:   Embedded ARM Image\r\n");
++  ee_printf("\tImage Type:   arm,cortex-m3 Image\r\n");
++  ee_printf("\tLoad Address: %08X\r\n", CPU_USER_PROGRAM_VECTABLE_OFFSET);
++  ee_printf("\tEntry Point:  %08X\r\n", CPU_USER_PROGRAM_VECTABLE_OFFSET);
 +  ee_printf("\tLoading Kernel Image ... OK\r\n");
-+  ee_printf("OK\r\n");
-+  ee_printf("\r\n");
-+  ee_printf("Starting kernel ...\r\n");
++  ee_printf("OK\r\n\r\nStarting kernel ...\r\n\r\n");
 +#endif
    /* start the user program by activating its reset interrupt service routine */
    pProgResetHandler();
  } /*** end of CpuStartUserProgram ***/
-diff --git a/openblt/Target/Source/xcp.c b/Target/Source/xcp.c
-index 0cf65995..4b789938 100644
+diff --git a/openblt/Target/Source/backdoor.c b/openblt/Target/Source/backdoor.c
+index fae4dc1..e3b8669 100644
+--- a/openblt/Target/Source/backdoor.c
++++ b/openblt/Target/Source/backdoor.c
+@@ -164,6 +164,9 @@ void BackDoorCheck(void)
+          * this function does not return if a valid user program is present.
+          */
+         CpuStartUserProgram();
++#if (BOOT_CONSOLE_UART_ENABLE > 0)
++        ee_printf("Unable to boot system image!\r\n");
++#endif
+       }
+     }
+   }
+diff --git a/openblt/Target/Source/xcp.c b/openblt/Target/Source/xcp.c
+index 0cf6599..d116304 100644
 --- a/openblt/Target/Source/xcp.c
 +++ b/openblt/Target/Source/xcp.c
-@@ -539,6 +539,10 @@ static void XcpCmdConnect(blt_int8u *data)
+@@ -144,6 +144,54 @@ static const blt_int8s xcpStationId[] = XCP_STATION_ID_STRING;
+ /** \brief Local variable for storing XCP internal module info. */
+ static tXcpInfo xcpInfo;
+ 
++#if (BOOT_CONSOLE_UART_ENABLE > 0)
++/** \brief Bytes erased for the image, the 100 % of the progress. */
++static blt_int32u xcpProgTotal;
++/** \brief Bytes programmed since the erase. */
++static blt_int32u xcpProgDone;
++/** \brief Percentage last drawn. */
++static blt_int8u xcpProgPct;
++
++
++/************************************************************************************//**
++** \brief     Counts programmed bytes and redraws the progress bar when it moves.
++**            Drawing takes the UART a few ms, so only draw where the host waits
++**            for an answer.
++** \param     len Number of bytes just programmed.
++** \param     draw BLT_TRUE to redraw the bar.
++** \return    none
++**
++****************************************************************************************/
++static void XcpProgress(blt_int32u len, blt_bool draw)
++{
++  blt_int32u pct;
++  blt_char bar[21];
++  blt_int8u i;
++
++  xcpProgDone += len;
++  if ((xcpProgTotal == 0) || (draw == BLT_FALSE))
++  {
++    return;
++  }
++  pct = (xcpProgDone * 100) / xcpProgTotal;
++  if (pct > 100)
++  {
++    pct = 100;
++  }
++  if (pct == xcpProgPct)
++  {
++    return;
++  }
++  xcpProgPct = (blt_int8u)pct;
++  for (i = 0; i < 20; i++)
++  {
++    bar[i] = (i < (pct / 5)) ? '#' : ' ';
++  }
++  bar[20] = '\0';
++  ee_printf("\r[%s] %d%%", bar, pct);
++} /*** end of XcpProgress ***/
++#endif
++
+ 
+ /************************************************************************************//**
+ ** \brief     Initializes the XCP driver. Should be called once upon system startup.
+@@ -539,6 +587,10 @@ static void XcpCmdConnect(blt_int8u *data)
  
    /* reinit the NVM driver because a new firmware update is about the start */
    NvmInit();
 +
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("Received XCP command connect!\r\n");
++  ee_printf("Connected to host\r\n");
 +#endif
  } /*** end of XcpCmdConnect ***/
  
  
-@@ -666,6 +670,9 @@ static void XcpCmdSetMta(blt_int8u *data)
+@@ -556,6 +608,9 @@ static void XcpCmdDisconnect(blt_int8u *data)
  
-   /* set packet length */
-   xcpInfo.ctoLen = 1;
+   /* indicate that the xcp connection is disconnected */
+   xcpInfo.connected = 0;
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf(" ");
++  ee_printf("Disconnected\r\n");
 +#endif
- } /*** end of XcpCmdSetMta ***/
  
- 
-@@ -1151,6 +1158,9 @@ static void XcpCmdProgramStart(blt_int8u *data)
+   /* enable resource protection */
+   XcpProtectResources();
+@@ -1151,6 +1206,9 @@ static void XcpCmdProgramStart(blt_int8u *data)
  
    /* set packet length */
    xcpInfo.ctoLen = 7;
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("Received XCP command program start!\r\n");
++  ee_printf("Programming mode started\r\n");
 +#endif
  } /*** end of XcpCmdProgramStart ***/
  
  
-@@ -1246,6 +1256,9 @@ static void XcpCmdProgram(blt_int8u *data)
+@@ -1234,6 +1292,13 @@ static void XcpCmdProgram(blt_int8u *data)
+       /* error occurred while finishing up programming */
+       XcpSetCtoError(XCP_ERR_GENERIC);
+     }
++#if (BOOT_CONSOLE_UART_ENABLE > 0)
++    else
++    {
++      /* the erased range may run past the image: end the bar at 100 % */
++      XcpProgress(xcpProgTotal - xcpProgDone, BLT_TRUE);
++    }
++#endif
+     return;
+   }
+   /* program the data */
+@@ -1246,6 +1311,9 @@ static void XcpCmdProgram(blt_int8u *data)
  
    /* post increment the mta */
    xcpInfo.mta += data[1];
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("#");
++  XcpProgress(data[1], BLT_TRUE);
 +#endif
  } /*** end of XcpCmdProgram ***/
  
  
-@@ -1281,6 +1294,9 @@ static void XcpCmdProgramClear(blt_int8u *data)
+@@ -1268,6 +1336,13 @@ static void XcpCmdProgramClear(blt_int8u *data)
+   }
+ #endif
  
-   /* set packet length */
-   xcpInfo.ctoLen = 1;
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("Received XCP command program clear!\r\n");
++  ee_printf("Erasing flash at offset 0x%08x, size 0x%08x\r\n", xcpInfo.mta,
++            *(blt_int32u *)&data[4]);
++  xcpProgTotal = *(blt_int32u *)&data[4];
++  xcpProgDone = 0;
++  xcpProgPct = 0xFF;
 +#endif
- } /*** end of XcpCmdProgramClear ***/
- 
- 
-@@ -1316,6 +1332,9 @@ static void XcpCmdProgramReset(blt_int8u *data)
- 
-   /* set packet length */
-   xcpInfo.ctoLen = 1;
+   /* erase the memory */
+   if (NvmErase((blt_addr)xcpInfo.mta, *(blt_int32u *)&data[4]) == 0)
+   {
+@@ -1309,6 +1384,9 @@ static void XcpCmdProgramReset(blt_int8u *data)
+   /* reset the ecu after programming is done. so basically, just start the newly programmed
+    * firmware. it is okay if the code does not return here. 
+    */
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("Received XCP command program reset!\r\n");
++  ee_printf("\r\nFlashing complete, resetting...\r\n");
 +#endif
- } /*** end of XcpCmdProgramReset ***/
+   CpuStartUserProgram();
  
- 
+   /* set packet id to command response packet */

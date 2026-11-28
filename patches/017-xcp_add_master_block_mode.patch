@@ -1,5 +1,5 @@
 diff --git a/openblt/Target/Source/xcp.c b/openblt/Target/Source/xcp.c
-index 4b1c6d2..34b8d88 100644
+index d116304..3f28129 100644
 --- a/openblt/Target/Source/xcp.c
 +++ b/openblt/Target/Source/xcp.c
 @@ -92,6 +92,7 @@ static void XcpCmdGetCalPage(blt_int8u *data);
@@ -19,10 +19,10 @@ index 4b1c6d2..34b8d88 100644
 +/** \brief The block broke off; its remaining frames are dropped. */
 +static blt_bool xcpBlockBroken;
 +
- 
- /************************************************************************************//**
- ** \brief     Initializes the XCP driver. Should be called once upon system startup.
-@@ -223,6 +229,12 @@ void XcpPacketReceived(blt_int8u *data, blt_int8u len)
+ #if (BOOT_CONSOLE_UART_ENABLE > 0)
+ /** \brief Bytes erased for the image, the 100 % of the progress. */
+ static blt_int32u xcpProgTotal;
+@@ -271,6 +277,12 @@ void XcpPacketReceived(blt_int8u *data, blt_int8u len)
    /* only continue if connected */
    else if (xcpInfo.connected == 1)
    {
@@ -35,7 +35,7 @@ index 4b1c6d2..34b8d88 100644
      switch (data[0])
      {
        case XCP_CMD_UPLOAD:
-@@ -261,6 +273,9 @@ void XcpPacketReceived(blt_int8u *data, blt_int8u len)
+@@ -309,6 +321,9 @@ void XcpPacketReceived(blt_int8u *data, blt_int8u len)
        case XCP_CMD_PROGRAM_MAX:
          XcpCmdProgramMax(data);
          break;
@@ -45,7 +45,7 @@ index 4b1c6d2..34b8d88 100644
        case XCP_CMD_PROGRAM:
          XcpCmdProgram(data);
          break;
-@@ -1145,14 +1160,14 @@ static void XcpCmdProgramStart(blt_int8u *data)
+@@ -1193,14 +1208,14 @@ static void XcpCmdProgramStart(blt_int8u *data)
    /* initialize reserved parameter */
    xcpInfo.ctoData[1] = 0;
  
@@ -64,7 +64,7 @@ index 4b1c6d2..34b8d88 100644
    xcpInfo.ctoData[5] = 0;
    xcpInfo.ctoData[6] = 0;
  
-@@ -1211,6 +1226,8 @@ static void XcpCmdProgramMax(blt_int8u *data)
+@@ -1259,6 +1274,8 @@ static void XcpCmdProgramMax(blt_int8u *data)
  ****************************************************************************************/
  static void XcpCmdProgram(blt_int8u *data)
  {
@@ -73,7 +73,7 @@ index 4b1c6d2..34b8d88 100644
  #if (XCP_SEED_KEY_PROTECTION_EN == 1)
    /* check if PGM resource is unlocked */
    if ((xcpInfo.protection & XCP_RES_PGM) == XCP_RES_PGM)
-@@ -1221,14 +1238,6 @@ static void XcpCmdProgram(blt_int8u *data)
+@@ -1269,14 +1286,6 @@ static void XcpCmdProgram(blt_int8u *data)
    }
  #endif
  
@@ -88,8 +88,8 @@ index 4b1c6d2..34b8d88 100644
    /* set packet id to command response packet */
    xcpInfo.ctoData[0] = XCP_PID_RES;
  
-@@ -1246,8 +1255,15 @@ static void XcpCmdProgram(blt_int8u *data)
-     }
+@@ -1301,8 +1310,15 @@ static void XcpCmdProgram(blt_int8u *data)
+ #endif
      return;
    }
 +  /* a block longer than one frame continues in PROGRAM_NEXT frames */
@@ -105,14 +105,16 @@ index 4b1c6d2..34b8d88 100644
    {
      /* error occurred during programming */
      XcpSetCtoError(XCP_ERR_GENERIC);
-@@ -1255,13 +1271,80 @@ static void XcpCmdProgram(blt_int8u *data)
+@@ -1310,13 +1326,81 @@ static void XcpCmdProgram(blt_int8u *data)
    }
  
    /* post increment the mta */
 -  xcpInfo.mta += data[1];
 +  xcpInfo.mta += len;
  #if (BOOT_CONSOLE_UART_ENABLE > 0)
-   ee_printf("#");
+-  XcpProgress(data[1], BLT_TRUE);
++  /* a block is drawn at its end, where the host waits for the answer */
++  XcpProgress(len, (data[1] > len) ? BLT_FALSE : BLT_TRUE);
  #endif
 +
 +  /* the block is answered after its last frame */
@@ -170,7 +172,7 @@ index 4b1c6d2..34b8d88 100644
 +  xcpInfo.mta += len;
 +  xcpBlockLeft -= len;
 +#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+  ee_printf("#");
++  XcpProgress(len, (xcpBlockLeft == 0) ? BLT_TRUE : BLT_FALSE);
 +#endif
 +
 +  if (xcpBlockLeft > 0)

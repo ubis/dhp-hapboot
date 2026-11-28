@@ -1,18 +1,3 @@
-diff --git a/openblt/Target/Source/backdoor.c b/openblt/Target/Source/backdoor.c
-index fae4dc1..fcdd047 100644
---- a/openblt/Target/Source/backdoor.c
-+++ b/openblt/Target/Source/backdoor.c
-@@ -164,6 +164,10 @@ void BackDoorCheck(void)
-          * this function does not return if a valid user program is present.
-          */
-         CpuStartUserProgram();
-+
-+#if (BOOT_CONSOLE_UART_ENABLE > 0)
-+        ee_printf("Unable to boot system image!\r\n");
-+#endif
-       }
-     }
-   }
 diff --git a/openblt/Target/Source/boot.c b/openblt/Target/Source/boot.c
 index 9f6588a..7b4b58c 100644
 --- a/openblt/Target/Source/boot.c

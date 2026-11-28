@@ -1,5 +1,5 @@
 diff --git a/openblt/Target/Source/xcp.c b/openblt/Target/Source/xcp.c
-index 34b8d88..6772ed9 100644
+index 3f28129..546040d 100644
 --- a/openblt/Target/Source/xcp.c
 +++ b/openblt/Target/Source/xcp.c
 @@ -93,6 +93,8 @@ static void XcpCmdGetCalPage(blt_int8u *data);
@@ -11,7 +11,7 @@ index 34b8d88..6772ed9 100644
  static void XcpCmdProgram(blt_int8u *data);
  static void XcpCmdProgramStart(blt_int8u *data);
  static void XcpCmdProgramClear(blt_int8u *data);
-@@ -369,22 +371,10 @@ static void XcpTransmitPacket(blt_int8u *data, blt_int16s len)
+@@ -417,22 +419,10 @@ static void XcpTransmitPacket(blt_int8u *data, blt_int16s len)
  static blt_int8u XcpComputeChecksum(blt_int32u address, blt_int32u length,
                                      blt_int32u *checksum)
  {

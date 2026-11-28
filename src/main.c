@@ -11,6 +11,7 @@
 #include <can.h>
 #include <xcp.h>
 #include <com.h>
+#include <timer.h>
 #include <nvm.h>
 #include <flash.h>
 #include <backdoor.h>
@@ -283,6 +284,20 @@ static int take_stay_request(void)
 	return state == HAPBOOT_STATE_STAY;
 }
 
+static void countdown(unsigned int elapsed_ms, unsigned int window_ms)
+{
+	static unsigned int next_ms;
+
+	if (elapsed_ms >= window_ms || XcpIsConnected() == BLT_TRUE ||
+	    elapsed_ms < next_ms) {
+		return;
+	}
+
+	ee_printf("\rAutoboot in %u seconds...",
+		  (window_ms - elapsed_ms + 999) / 1000);
+	next_ms += 1000;
+}
+
 void CopInitHook(void)
 {
 	/* */
@@ -298,6 +313,7 @@ int main(void)
 	unsigned short dev_addr;
 	unsigned char ext_part;
 	unsigned int window_ms = BOOT_BACKDOOR_ENTRY_TIMEOUT_MS;
+	unsigned int start;
 
 	// configure clock and peripherals
 	cpu_init();
@@ -316,15 +332,14 @@ int main(void)
 
 	ee_printf("\r\n");
 	ee_printf("Address: %02X%04X\r\n", ext_part, dev_addr);
-	ee_printf("Sending boot init command...\r\n");
+	ee_printf("Sending boot init command...\r\n\r\n");
 	send_boot_init();
 
-	ee_printf("\r\n");
-	ee_printf("Autoboot in %d seconds...\r\n", window_ms / 1000);
-
+	start = TimerGet();
 	while (1) {
 		// run boot task
 		BootTask();
+		countdown(TimerGet() - start, window_ms);
 	}
 
 	return 0;
