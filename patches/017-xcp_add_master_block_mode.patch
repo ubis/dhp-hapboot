@@ -188,10 +188,10 @@ index 4b1c6d2..34b8d88 100644
  ** \brief     XCP command processor function which handles the PROGRAM_CLEAR command as
  **            defined by the protocol.
 diff --git a/openblt/Target/Source/xcp.h b/openblt/Target/Source/xcp.h
-index baf0e64..5cae641 100644
+index ed53f24..e7b5a85 100644
 --- a/openblt/Target/Source/xcp.h
 +++ b/openblt/Target/Source/xcp.h
-@@ -203,6 +203,12 @@
+@@ -205,6 +205,12 @@
  #define XCP_CMD_PROGRAM_PREPARE     (0xcc)
  /** \brief PROGRAM_MAX command code. */
  #define XCP_CMD_PROGRAM_MAX         (0xc9)

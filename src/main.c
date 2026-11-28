@@ -145,28 +145,30 @@ static void set_up_header(unsigned short *addr, unsigned char *ext)
 
 static void send_boot_init(void)
 {
-	unsigned char buffer[2];
+	unsigned char buffer[3];
 
-	buffer[0] = XCP_PID_NFY;
-	buffer[1] = XCP_CMD_BOOT_INIT;
+	buffer[0] = XCP_PID_EV;
+	buffer[1] = XCP_EV_USER;
+	buffer[2] = XCP_EV_USER_BOOT_ALIVE;
 
 	CanTransmitPacket(&buffer[0], sizeof(buffer) / sizeof(buffer[0]));
 }
 
 void CpuStartUserProgramStateHook(unsigned int state)
 {
-	unsigned char buffer[3];
+	unsigned char buffer[4];
 
-	buffer[0] = XCP_PID_NFY;
-	buffer[1] = XCP_CMD_BOOT_FAIL;
-	buffer[2] = BOOT_FAIL_START;
+	buffer[0] = XCP_PID_EV;
+	buffer[1] = XCP_EV_USER;
+	buffer[2] = XCP_EV_USER_BOOT_HOLD;
+	buffer[3] = BOOT_FAIL_START;
 
 	switch (state) {
 	case BLT_STATE_CHECKSUM_FAIL:
-		buffer[2] = BOOT_FAIL_CHECKSUM;
+		buffer[3] = BOOT_FAIL_CHECKSUM;
 		break;
 	case BLT_STATE_START_HOOK_FAIL:
-		buffer[2] = BOOT_FAIL_PRE_START;
+		buffer[3] = BOOT_FAIL_PRE_START;
 		break;
 	}
 
@@ -176,10 +178,11 @@ void CpuStartUserProgramStateHook(unsigned int state)
 
 unsigned char CpuUserProgramStartHook(void)
 {
-	unsigned char buffer[2];
+	unsigned char buffer[3];
 
-	buffer[0] = XCP_PID_NFY;
-	buffer[1] = XCP_CMD_BOOT_PREPARE;
+	buffer[0] = XCP_PID_EV;
+	buffer[1] = XCP_EV_USER;
+	buffer[2] = XCP_EV_USER_BOOT_START;
 
 	// send prepare run application
 	CanTransmitPacket(&buffer[0], sizeof(buffer) / sizeof(buffer[0]));
