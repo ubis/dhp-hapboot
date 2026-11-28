@@ -87,4 +87,5 @@ cmake --build build
 ```
 
 The patches in `patches/` are applied to a copy of the OpenBLT sources in
-`build/`. Output: `build/hapboot_stm32f10x.{elf,hex,bin}`.
+`build/`, and libopencm3 is built in a copy there too. Output:
+`build/hapboot_stm32f10x.{elf,hex,bin}`.

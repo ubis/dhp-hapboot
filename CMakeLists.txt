@@ -45,12 +45,40 @@ endforeach()
 # 				  libopencm3
 #------------------------------------------------------------------------------#
 
-set(LIBOPENCM3_DIR ${CMAKE_SOURCE_DIR}/libopencm3)
+execute_process(COMMAND git -C ${CMAKE_SOURCE_DIR}/libopencm3 rev-parse HEAD
+		OUTPUT_VARIABLE LIBOPENCM3_REV OUTPUT_STRIP_TRAILING_WHITESPACE
+		RESULT_VARIABLE RESULT)
+if(NOT RESULT EQUAL 0)
+	message(FATAL_ERROR "cannot read libopencm3 (git submodule update --init?)")
+endif()
+# copy again after a submodule update
+if(EXISTS ${CMAKE_SOURCE_DIR}/.git/modules/libopencm3/HEAD)
+	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+		${CMAKE_SOURCE_DIR}/.git/modules/libopencm3/HEAD)
+endif()
+
+set(LIBOPENCM3_DIR ${CMAKE_BINARY_DIR}/libopencm3)
+set(LIBOPENCM3_STAMP ${LIBOPENCM3_DIR}/.copied-${LIBOPENCM3_REV})
 set(LIBOPENCM3_LIB ${LIBOPENCM3_DIR}/lib/libopencm3_stm32f1.a)
+
+add_custom_command(OUTPUT ${LIBOPENCM3_STAMP}
+	COMMAND ${CMAKE_COMMAND} -E rm -rf ${LIBOPENCM3_DIR}
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${LIBOPENCM3_DIR}
+	COMMAND git -C ${CMAKE_SOURCE_DIR}/libopencm3 archive
+		--output=${CMAKE_BINARY_DIR}/libopencm3.tar HEAD
+	COMMAND ${CMAKE_COMMAND} -E chdir ${LIBOPENCM3_DIR}
+		${CMAKE_COMMAND} -E tar xf ${CMAKE_BINARY_DIR}/libopencm3.tar
+	COMMAND ${CMAKE_COMMAND} -E touch ${LIBOPENCM3_STAMP}
+	COMMENT "Copying libopencm3 ${LIBOPENCM3_REV}")
+
 add_custom_target(libopencm3
 	COMMAND make -C ${LIBOPENCM3_DIR} TARGETS=stm32/f1 PREFIX=${TOOLCHAIN_PREFIX}
+	DEPENDS ${LIBOPENCM3_STAMP}
 	BYPRODUCTS ${LIBOPENCM3_LIB}
 	USES_TERMINAL)
+
+set_property(DIRECTORY APPEND PROPERTY ADDITIONAL_CLEAN_FILES
+	${LIBOPENCM3_DIR} ${CMAKE_BINARY_DIR}/libopencm3.tar)
 
 #------------------------------------------------------------------------------#
 # 				  Bootloader
