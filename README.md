@@ -13,7 +13,7 @@ HAP Bootloader contains the following changes:
 * initial "u-boot style like" boot-up information and messages;
 * availability to set custom CAN RX/TX FD "on-the-fly";
 * availability to hook bootloader state to determine state in main project;
-* slightly different device identification: generate crc16 from unique STM32's 96bit number;
+* device identification: 24 bits of a CRC-32 over the STM32's 96-bit unique id;
 * notifying bootloader state due possible hook;
 * increased boot timeout to 5s;
 * switched to libopencm3 in main project(not OpenBLT core) to reduce flash/sram usage;

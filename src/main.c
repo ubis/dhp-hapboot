@@ -115,34 +115,15 @@ static void cpu_init(void)
 	iwdg_start();
 }
 
-static unsigned short calc_crc16(const unsigned char *addr, size_t len)
-{
-	const unsigned short mask = 0x8000;
-	const unsigned short poly = 0x1021;
-	unsigned short crc = 0xFFFF;
-	char i;
-
-	while (len--) {
-		crc ^= (*addr++) << 8;
-		for (i = 0; i < 8; ++i) {
-			if ((crc & mask) != 0) {
-				crc = (crc << 1) ^ poly;
-			} else {
-				crc = (crc << 1);
-			}
-		}
-	}
-
-	return crc;
-}
-
 static void set_up_header(unsigned short *addr, unsigned char *ext)
 {
 	header_t g_header;
+	uint32_t id;
 
-	// generate address from uid
-	*addr = calc_crc16((const unsigned char *)&U_ID_1, U_ID_LEN);
-	*ext = U_ID_1 & 0xFF;
+	// 24 bits of a CRC-32 over the whole uid
+	id = crc32_ieee((const uint8_t *)&U_ID_1, U_ID_LEN) & 0xFFFFFF;
+	*addr = id & 0xFFFF;
+	*ext = id >> 16;
 
 	// set up can rx header
 	g_header.mode = MODE_BOOT;
