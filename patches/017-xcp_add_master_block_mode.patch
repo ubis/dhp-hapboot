@@ -1,0 +1,206 @@
+diff --git a/openblt/Target/Source/xcp.c b/openblt/Target/Source/xcp.c
+index 4b1c6d2..34b8d88 100644
+--- a/openblt/Target/Source/xcp.c
++++ b/openblt/Target/Source/xcp.c
+@@ -92,6 +92,7 @@ static void XcpCmdGetCalPage(blt_int8u *data);
+ #endif
+ #if (XCP_RES_PROGRAMMING_EN == 1)
+ static void XcpCmdProgramMax(blt_int8u *data);
++static void XcpCmdProgramNext(blt_int8u *data);
+ static void XcpCmdProgram(blt_int8u *data);
+ static void XcpCmdProgramStart(blt_int8u *data);
+ static void XcpCmdProgramClear(blt_int8u *data);
+@@ -144,6 +145,11 @@ static const blt_int8s xcpStationId[] = XCP_STATION_ID_STRING;
+ /** \brief Local variable for storing XCP internal module info. */
+ static tXcpInfo xcpInfo;
+ 
++/** \brief Bytes still due in the PROGRAM block in progress, 0 when none. */
++static blt_int8u xcpBlockLeft;
++/** \brief The block broke off; its remaining frames are dropped. */
++static blt_bool xcpBlockBroken;
++
+ 
+ /************************************************************************************//**
+ ** \brief     Initializes the XCP driver. Should be called once upon system startup.
+@@ -223,6 +229,12 @@ void XcpPacketReceived(blt_int8u *data, blt_int8u len)
+   /* only continue if connected */
+   else if (xcpInfo.connected == 1)
+   {
++    /* any command but PROGRAM_NEXT ends a PROGRAM block */
++    if (data[0] != XCP_CMD_PROGRAM_NEXT)
++    {
++      xcpBlockLeft = 0;
++      xcpBlockBroken = BLT_FALSE;
++    }
+     switch (data[0])
+     {
+       case XCP_CMD_UPLOAD:
+@@ -261,6 +273,9 @@ void XcpPacketReceived(blt_int8u *data, blt_int8u len)
+       case XCP_CMD_PROGRAM_MAX:
+         XcpCmdProgramMax(data);
+         break;
++      case XCP_CMD_PROGRAM_NEXT:
++        XcpCmdProgramNext(data);
++        break;
+       case XCP_CMD_PROGRAM:
+         XcpCmdProgram(data);
+         break;
+@@ -1145,14 +1160,14 @@ static void XcpCmdProgramStart(blt_int8u *data)
+   /* initialize reserved parameter */
+   xcpInfo.ctoData[1] = 0;
+ 
+-  /* no special communication mode supported during programming */
+-  xcpInfo.ctoData[2] = 0;
++  /* master block mode */
++  xcpInfo.ctoData[2] = XCP_COMM_MODE_MASTER_BLOCK;
+ 
+   /* cto packet length stays the same during programming */
+   xcpInfo.ctoData[3] = (blt_int8u)XCP_CTO_PACKET_LEN;
+ 
+-  /* no block size, st-min time, or queue size supported */
+-  xcpInfo.ctoData[4] = 0;
++  /* block size in frames; no st-min time or queue size */
++  xcpInfo.ctoData[4] = XCP_MAX_BS_PGM;
+   xcpInfo.ctoData[5] = 0;
+   xcpInfo.ctoData[6] = 0;
+ 
+@@ -1211,6 +1226,8 @@ static void XcpCmdProgramMax(blt_int8u *data)
+ ****************************************************************************************/
+ static void XcpCmdProgram(blt_int8u *data)
+ {
++  blt_int8u len;
++
+ #if (XCP_SEED_KEY_PROTECTION_EN == 1)
+   /* check if PGM resource is unlocked */
+   if ((xcpInfo.protection & XCP_RES_PGM) == XCP_RES_PGM)
+@@ -1221,14 +1238,6 @@ static void XcpCmdProgram(blt_int8u *data)
+   }
+ #endif
+ 
+-  /* validate length of download request */
+-  if (data[1] > (XCP_CTO_PACKET_LEN-2))
+-  {
+-    /* requested data length is too long */
+-    XcpSetCtoError(XCP_ERR_OUT_OF_RANGE);
+-    return;
+-  }
+-
+   /* set packet id to command response packet */
+   xcpInfo.ctoData[0] = XCP_PID_RES;
+ 
+@@ -1246,8 +1255,15 @@ static void XcpCmdProgram(blt_int8u *data)
+     }
+     return;
+   }
++  /* a block longer than one frame continues in PROGRAM_NEXT frames */
++  len = data[1];
++  if (len > (XCP_CTO_PACKET_LEN-2))
++  {
++    len = XCP_CTO_PACKET_LEN-2;
++  }
++
+   /* program the data */
+-  if (NvmWrite((blt_addr)xcpInfo.mta, data[1], &data[2]) == 0)
++  if (NvmWrite((blt_addr)xcpInfo.mta, len, &data[2]) == 0)
+   {
+     /* error occurred during programming */
+     XcpSetCtoError(XCP_ERR_GENERIC);
+@@ -1255,13 +1271,80 @@ static void XcpCmdProgram(blt_int8u *data)
+   }
+ 
+   /* post increment the mta */
+-  xcpInfo.mta += data[1];
++  xcpInfo.mta += len;
+ #if (BOOT_CONSOLE_UART_ENABLE > 0)
+   ee_printf("#");
+ #endif
++
++  /* the block is answered after its last frame */
++  if (data[1] > len)
++  {
++    xcpBlockLeft = data[1] - len;
++    xcpInfo.ctoLen = 0;
++  }
+ } /*** end of XcpCmdProgram ***/
+ 
+ 
++/************************************************************************************//**
++** \brief     XCP command processor function which handles the PROGRAM_NEXT command as
++**            defined by the protocol. On a lost frame the MTA stays at the gap.
++** \param     data Pointer to a byte buffer with the packet data.
++** \return    none
++**
++****************************************************************************************/
++static void XcpCmdProgramNext(blt_int8u *data)
++{
++  blt_int8u len;
++
++  /* the rest of a broken block is not answered again */
++  if (xcpBlockBroken == BLT_TRUE)
++  {
++    xcpInfo.ctoLen = 0;
++    return;
++  }
++
++  if ((xcpBlockLeft == 0) || (data[1] != xcpBlockLeft))
++  {
++    xcpInfo.ctoData[0] = XCP_PID_ERR;
++    xcpInfo.ctoData[1] = XCP_ERR_SEQUENCE;
++    xcpInfo.ctoData[2] = xcpBlockLeft;
++    xcpInfo.ctoLen = 3;
++    xcpBlockLeft = 0;
++    xcpBlockBroken = BLT_TRUE;
++    return;
++  }
++
++  len = data[1];
++  if (len > (XCP_CTO_PACKET_LEN-2))
++  {
++    len = XCP_CTO_PACKET_LEN-2;
++  }
++
++  if (NvmWrite((blt_addr)xcpInfo.mta, len, &data[2]) == 0)
++  {
++    XcpSetCtoError(XCP_ERR_GENERIC);
++    xcpBlockLeft = 0;
++    xcpBlockBroken = BLT_TRUE;
++    return;
++  }
++
++  xcpInfo.mta += len;
++  xcpBlockLeft -= len;
++#if (BOOT_CONSOLE_UART_ENABLE > 0)
++  ee_printf("#");
++#endif
++
++  if (xcpBlockLeft > 0)
++  {
++    xcpInfo.ctoLen = 0;
++    return;
++  }
++
++  xcpInfo.ctoData[0] = XCP_PID_RES;
++  xcpInfo.ctoLen = 1;
++} /*** end of XcpCmdProgramNext ***/
++
++
+ /************************************************************************************//**
+ ** \brief     XCP command processor function which handles the PROGRAM_CLEAR command as
+ **            defined by the protocol.
+diff --git a/openblt/Target/Source/xcp.h b/openblt/Target/Source/xcp.h
+index baf0e64..5cae641 100644
+--- a/openblt/Target/Source/xcp.h
++++ b/openblt/Target/Source/xcp.h
+@@ -203,6 +203,12 @@
+ #define XCP_CMD_PROGRAM_PREPARE     (0xcc)
+ /** \brief PROGRAM_MAX command code. */
+ #define XCP_CMD_PROGRAM_MAX         (0xc9)
++/** \brief PROGRAM_NEXT command code. */
++#define XCP_CMD_PROGRAM_NEXT        (0xca)
++/** \brief Master block mode bit of COMM_MODE_PGM. */
++#define XCP_COMM_MODE_MASTER_BLOCK  (0x01)
++/** \brief Frames in a PROGRAM block: a block is at most 255 bytes, 6 a frame. */
++#define XCP_MAX_BS_PGM              (43)
+ 
+ /* xcp supported resources */
+ /** \brief ProGraMming resource. */
