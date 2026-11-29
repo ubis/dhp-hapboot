@@ -1,14 +1,14 @@
 # hapboot
 
-![build](https://github.com/ubis/hap-bootloader/actions/workflows/build.yml/badge.svg)
+![build](https://github.com/ubis/dhp-hapboot/actions/workflows/build.yml/badge.svg)
 
 A CAN bootloader for home automation nodes, flashed over XCP. Two
 generations speak the same protocol, so one host flashes both:
 
 | | Boards | Built on | Branch | License |
 |---|---|---|---|---|
-| hapboot2 | STM32H723, RP2040 | Zephyr | [`main`](https://github.com/ubis/hap-bootloader/tree/main) | Apache-2.0 |
-| hapboot1 | STM32F103 | OpenBLT & libopencm3 | [`hapboot1`](https://github.com/ubis/hap-bootloader/tree/hapboot1) | GPL-3.0-or-later |
+| hapboot2 | STM32H723, RP2040 | Zephyr | [`main`](https://github.com/ubis/dhp-hapboot/tree/main) | Apache-2.0 |
+| hapboot1 | STM32F103 | OpenBLT & libopencm3 | [`hapboot1`](https://github.com/ubis/dhp-hapboot/tree/hapboot1) | GPL-3.0-or-later |
 
 # Protocol
 
@@ -158,7 +158,7 @@ Autoboot in 4 seconds...
 Needs the Zephyr SDK and west. `west.yml` pins the Zephyr release and the
 modules it needs:
 
-    mkdir ws && git clone https://github.com/ubis/hap-bootloader ws/hapboot
+    mkdir ws && git clone https://github.com/ubis/dhp-hapboot ws/hapboot
     cd ws/hapboot && west init -l . && west update
     make
 
