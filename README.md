@@ -1,13 +1,13 @@
 # hapboot1
 
-![build](https://github.com/ubis/hap-bootloader/actions/workflows/build.yml/badge.svg)
+![build](https://github.com/ubis/dhp-hapboot/actions/workflows/build.yml/badge.svg)
 
 A CAN bootloader for STM32F103 nodes: OpenBLT 1.6.0 with the patches in
 `patches/` and its own `main.c` on libopencm3. It takes 8 KB at
 0x08000000; the application starts at 0x08002000.
 
 The protocol is described in the
-[README on `main`](https://github.com/ubis/hap-bootloader#protocol).
+[README on `main`](https://github.com/ubis/dhp-hapboot#protocol).
 
 ## What it adds to OpenBLT
 
