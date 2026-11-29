@@ -1,0 +1,64 @@
+# Copyright (c) 2026 Jokubas M.
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "HAPBoot Settings"
+
+config HAPBOOT_TIMEOUT_MS
+	int "Boot timeout in milliseconds"
+	default 5000
+
+config HAPBOOT_INACTIVE_MS
+	int "Boot inactive message timeout in milliseconds"
+	default 5000
+
+config HAPBOOT_WDT_TIMEOUT_MS
+	int "Watchdog timeout in milliseconds"
+	default 5000
+	help
+	  Must exceed the longest single flash erase, which runs without a
+	  feed (one sector).
+
+config HAPBOOT_STAY_MS
+	int "How long a stay request from the application holds"
+	default 60000
+	help
+	  The application writes HAPBOOT_STATE_STAY before it resets for an
+	  update. The bootloader then waits this long for a host instead of
+	  the autoboot timeout, and boots normally afterwards.
+
+config HAPBOOT_IDLE_MS
+	int "Reset when a connected host is silent this long"
+	default 60000
+	help
+	  An aborted flash must never leave the board in the bootloader.
+
+config HAPBOOT_CAN_DOWN_MS
+	int "Reset this long after boot when CAN did not start and nothing boots"
+	default 30000
+
+config HAPBOOT_MAX_ATTEMPTS
+	int "Boots an image gets to confirm itself"
+	default 3
+	range 1 255
+	help
+	  Only for images stamped with HAPBOOT_FLAG_CONFIRMS. Images without
+	  the flag always boot.
+
+config HAPBOOT_RETRY_MS
+	int "After too many unconfirmed boots, try again after this long"
+	default 1800000
+
+config HAPBOOT_CAN_PREPARE
+	bool
+	default y if CAN_MCP251XFD
+	help
+	  The CAN controller needs can_controller_prepare() before its driver
+	  starts.
+
+config HAPBOOT_CAN_LEDS
+	bool "CAN activity LEDs support"
+	depends on GPIO && CAN
+	help
+	  Enable CAN RX/TX activity indication LEDs.
+
+source "Kconfig.zephyr"

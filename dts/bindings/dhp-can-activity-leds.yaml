@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Jokubas M.
+# SPDX-License-Identifier: Apache-2.0
+
+description: CAN activity LEDs configuration
+
+compatible: "dhp,can-activity-leds"
+
+child-binding:
+  description: Individual LED configuration
+  properties:
+    gpios:
+      type: phandle-array
+      required: true
+      description: GPIO pin configuration for the LED
+
+    blink-period-ms:
+      type: int
+      required: true
+      description: How long a blink, and the gap after it, last in milliseconds
+
+    idle-state:
+      type: int
+      required: true
+      description: LED state when idle (0 or 1)

@@ -1,0 +1,7 @@
+# DHP Thermostat Module Board Configuration
+
+# Copyright (c) 2026 Jokubas M.
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_TH
+	select SOC_STM32H723XX

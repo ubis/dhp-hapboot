@@ -1,0 +1,8 @@
+# DHP EMS Bus Gateway Board Configuration
+
+# Copyright (c) 2026 Jokubas M.
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_EGW
+	select SOC_RP2040
+	select RP2_FLASH_W25Q080

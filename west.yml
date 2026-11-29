@@ -1,0 +1,20 @@
+# Copyright (c) 2026 Jokubas M.
+# SPDX-License-Identifier: Apache-2.0
+
+manifest:
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.5.0
+      import:
+        name-allowlist:
+          - cmsis_6
+          - hal_stm32
+          - hal_rpi_pico
+
+  self:
+    path: hapboot

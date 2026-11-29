@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Jokubas M.
+# SPDX-License-Identifier: Apache-2.0
+
+board:
+  name: th
+  full_name: DHP TH-01 Thermostat (hapboot)
+  vendor: dhp
+  socs:
+    - name: stm32h723xx

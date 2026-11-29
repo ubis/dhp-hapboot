@@ -1,0 +1,6 @@
+build
+.cache
+.vscode
+.DS_Store
+.worktrees
+dist
