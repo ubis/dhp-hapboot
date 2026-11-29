@@ -1,9 +1,11 @@
 /*
  *		      hapboot1, based on OpenBLT
  *
- *	@author		Jokubas Maciulaitis (ubis)
+ *	@author		Jokubas M.
  *	@file		image.h
  *	@date		2026 11 28
+ *
+ *	SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Image metadata in vector words 7-10.
  */

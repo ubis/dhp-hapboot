@@ -1,9 +1,11 @@
 /*
  *		      hapboot1, based on OpenBLT
  *
- *	@author		Jokubas Maciulaitis (ubis)
+ *	@author		Jokubas M.
  *	@file		flash_layout.c
  *	@date		2019 04 22
+ *
+ *	SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 /* Array with the layout of the flash memory.

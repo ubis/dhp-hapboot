@@ -6,6 +6,9 @@ A CAN bootloader for STM32F103 nodes: OpenBLT 1.6.0 with the patches in
 `patches/` and its own `main.c` on libopencm3. It takes 8 KB at
 0x08000000; the application starts at 0x08002000.
 
+The protocol is described in the
+[README on `main`](https://github.com/ubis/hap-bootloader#protocol).
+
 ## What it adds to OpenBLT
 
 * CAN id from 24 bits of a CRC-32 over the 96-bit unique id, 125 kbit/s.
@@ -84,3 +87,7 @@ cmake --build build
 The patches in `patches/` are applied to a copy of the OpenBLT sources in
 `build/`, and libopencm3 is built in a copy there too. Output:
 `build/hapboot_stm32f10x.{elf,hex,bin}`.
+
+## License
+
+GPL 3.0 or later, as OpenBLT is; see `LICENSE`.

@@ -1,9 +1,11 @@
 /*
  *		      hapboot1, based on OpenBLT
  *
- *	@author		Jokubas Maciulaitis (ubis)
+ *	@author		Jokubas M.
  *	@file		printf.c
  *	@date		2026 11 28
+ *
+ *	SPDX-License-Identifier: GPL-3.0-or-later
  *
  * printf() for the console, straight to the UART with no buffer: %d %u %x
  * %X %s %c %%, with a zero or space padded width.

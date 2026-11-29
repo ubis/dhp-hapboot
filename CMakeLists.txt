@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Jokubas M.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 cmake_minimum_required(VERSION 3.16)
 
 if(NOT CMAKE_TOOLCHAIN_FILE)

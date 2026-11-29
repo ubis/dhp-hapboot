@@ -1,9 +1,11 @@
 /*
  *		      hapboot1, based on OpenBLT
  *
- *	@author		Jokubas Maciulaitis (ubis)
+ *	@author		Jokubas M.
  *	@file		main.c
  *	@date		2019 04 19
+ *
+ *	SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 #include <string.h>

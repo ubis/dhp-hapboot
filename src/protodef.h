@@ -1,9 +1,11 @@
 /*
  *		      hapboot1, based on OpenBLT
  *
- *	@author		Jokubas Maciulaitis (ubis)
+ *	@author		Jokubas M.
  *	@file		protodef.h
  *	@date		2019 05 11
+ *
+ *	SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 #ifndef PROTODEF_H

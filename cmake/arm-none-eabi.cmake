@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Jokubas M.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR arm)
 
